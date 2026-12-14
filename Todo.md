@@ -68,24 +68,24 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 
 ### 1.3 M3 Expressive theme layer
 - [x] HTML color-palette reference file (`palette.html`, static M3 Expressive spec sheet)
-- [ ] Culinary fallback palette tokens (Warm Tomato / Sage Herb / Saffron Gold / Warm Cream / Cast-Iron Charcoal / Parchment Border)
-- [ ] `ColorScheme` derived from culinary seed with M3 roles
-- [ ] Typography: Fraunces variable (display/headline) + Plus Jakarta Sans (body/label/numeric)
-- [ ] Emphasized numeric tokens (48sp timer, 20sp ratio, 18sp step indicator)
-- [ ] Shape tokens (24–28dp cards, 32dp sheet top corners, 56dp pill toolbar)
-- [ ] Spring motion helper (mass 1.0, stiffness 180, damping 22)
-- [ ] Haptic orchestration helper (medium/heavy/light impacts)
-- [ ] Dynamic color via `dynamic_color` with graceful fallback
-- [ ] Light/dark theme variants wired into `MaterialApp`
+- [x] Culinary fallback palette tokens (Warm Tomato / Sage Herb / Saffron Gold / Warm Cream / Cast-Iron Charcoal / Parchment Border)
+- [x] `ColorScheme` derived from culinary seed with M3 roles
+- [x] Typography: Fraunces variable (display/headline) + Plus Jakarta Sans (body/label/numeric)
+- [x] Emphasized numeric tokens (48sp timer, 20sp ratio, 18sp step indicator)
+- [x] Shape tokens (24–28dp cards, 32dp sheet top corners, 56dp pill toolbar)
+- [x] Spring motion helper (mass 1.0, stiffness 180, damping 22)
+- [x] Haptic orchestration helper (medium/heavy/light impacts)
+- [x] Dynamic color via `dynamic_color` with graceful fallback
+- [x] Light/dark theme variants wired into `MaterialApp`
 
 ### 1.4 App shell & navigation
-- [ ] 4-destination adaptive navigation (Recipes, Meal Plan, Grocery, Pantry)
-- [ ] Navigation Rail for foldables/tablets
-- [ ] Floating Kitchen Toolbar scaffolding (TTS, scale, timer tray, wake lock)
+- [x] 4-destination adaptive navigation (Recipes, Meal Plan, Grocery, Pantry)
+- [x] Navigation Rail for foldables/tablets
+- [ ] Floating Kitchen Toolbar scaffolding (TTS, scale, timer tray, wake lock) — lands with Cook Mode (M2)
 
 ### 1.5 Recipe Box
 - [x] Recipe Box main-screen HTML mockup (`mainscreen.html`, static, no logo asset)
-- [ ] Recipe list with hero cards
+- [x] Recipe list with hero cards (screen renders search, chips, cookbook strip, featured carousel, cards; starts empty until data is imported/added)
 - [ ] Cookbook organization
 - [ ] Hierarchical categories + freeform tags
 - [ ] Multi-rule advanced search (ingredients, time, rating, cookbook, pantry stock)
@@ -128,9 +128,14 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 
 ### 2.1 Step view
 - [ ] Full-screen M3 Expressive step cards
+- [ ] Immersive guided view: entering Cook Mode hides system bars and takes over the whole screen
+- [ ] One plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), split from recipe instruction text and serving-scaled
 - [ ] High-contrast 18sp step typography
+- [ ] Step counter / progress indicator (e.g. "Step 2 of 5")
 - [ ] Step-scoped ingredient strikethrough
 - [ ] Forward/back gesture mechanics
+- [ ] Large tap zones (right = next step, left = previous) in addition to swipes, for wet/messy hands
+- [ ] Pause/exit affordance returning to the recipe while retaining the current step
 
 ### 2.2 Inline timers
 - [ ] Regex duration extraction from instruction text ("12 minutes", "1 hour")
@@ -264,3 +269,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.1:** Added all planned dependencies, locked resolution, and verified `dart format`, `flutter analyze`, and `build_runner` all pass.
 - **1.2:** Added `lib/data/` (tables, DAOs, `AppDatabase`), Drift codegen output, direct `drift` dependency; analyze and tests pass.
 - **0.4:** Added signed-release GitHub Action (`v*` tags + manual), env-based Gradle signing with debug fallback, gitignore guard for keystores, and a living README with Obtainium/secrets docs. Maintainer still needs to add the `PLATED_*` signing secrets before the first tagged release.
+- **1.3:** Added `lib/theme/` — culinary palette tokens, bundled Fraunces/Plus Jakarta Sans variable fonts (weights via `wght` axis), emphasized numeric styles, shape/spring/haptic tokens, and light/dark themes from system dynamic color with culinary fallback; wired into `MaterialApp` via Riverpod.
+- **1.4:** Added adaptive app shell (`lib/shell/app_shell.dart`): bottom `NavigationBar` on compact widths, `NavigationRail` at ≥840dp, placeholder Meal Plan/Grocery/Pantry tabs. Floating Kitchen Toolbar deferred to Cook Mode (M2).
+- **1.5:** Added Recipe Box screen (`lib/features/recipe_box/`) mirroring `mainscreen.html` — header, live search, filter chips (favorites/under-30/pantry-match), cookbook strip, featured carousel, lazy recipe cards, split add-recipe pill. Starts empty on fresh install; populated by later imports/manual entry.
+- **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.
