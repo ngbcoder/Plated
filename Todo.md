@@ -39,15 +39,16 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Verify `flutter pub get` and a clean `flutter analyze` (targeted ignore for Flutter master's `material.dart` deprecation)
 
 ### 1.2 Drift SQLite schema (soft-delete + UUID + epoch ms)
-- [ ] `households` table
-- [ ] `recipes` table (JSON ingredients/instructions, rating, favorite, timestamps)
-- [ ] `cookbooks` table
-- [ ] `meal_plans` table (date, slot type, servings)
-- [ ] `pantry_items` table (zone, expiration, barcode)
-- [ ] `grocery_items` table (aisle, checked, recipe link)
-- [ ] `sync_outbox` table (mutation queue)
-- [ ] Database class + DAOs + stream queries
-- [ ] Migration strategy from version 1
+- [x] `households` table
+- [x] `recipes` table (JSON ingredients/instructions, rating, favorite, timestamps)
+- [x] `cookbooks` table
+- [x] `meal_plans` table (date, typed slot enum, servings)
+- [x] `pantry_items` table (typed zone enum, expiration, barcode)
+- [x] `grocery_items` table (aisle, checked, recipe link)
+- [x] `sync_outbox` table (mutation queue, typed entity enum)
+- [x] Database class (`AppDatabase` with injectable executor + `defaults()`)
+- [x] DAOs + stream queries for every table, including soft-delete helpers
+- [ ] Migration strategy from version 1 (deferred until schema changes after v1)
 
 ### 1.3 M3 Expressive theme layer
 - [x] HTML color-palette reference file (`palette.html`, static M3 Expressive spec sheet)
@@ -211,3 +212,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.3:** Added `palette.html` — static M3 Expressive color/typography/shape/motion spec sheet.
 - **1.5:** Added `mainscreen.html` — static Recipe Box mockup (no logo asset; user will supply branding).
 - **1.1:** Added all planned dependencies, locked resolution, and verified `dart format`, `flutter analyze`, and `build_runner` all pass.
+- **1.2:** Added `lib/data/` (tables, DAOs, `AppDatabase`), Drift codegen output, direct `drift` dependency; analyze and tests pass.
