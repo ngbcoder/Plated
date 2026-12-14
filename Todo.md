@@ -98,7 +98,8 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 
 ### 1.8 Paprika native import (`.paprikarecipes` / `.paprikarecipe`)
 - [x] Research format: bulk file is a ZIP of gzip-compressed JSON, one per recipe
-- [ ] Obtain a sample export from the user to validate edge cases
+- [x] Obtain sample `recipe.paprikarecipes` from user (single recipe: Chocolate Chip Scones)
+- [x] Confirm real keys: `cook_minutes`, `prep_minutes`, `total_minutes`, `servings_min/max`, `metadata_version`, `photo_large`, `cookbook_uid`, `photos`
 - [ ] Parse bulk `.paprikarecipes` (ZIP) and single `.paprikarecipe` (gzip) files
 - [ ] Map flat JSON keys: `name`, `description`, `ingredients`, `directions`, `notes`, `categories`
 - [ ] Parse human timing strings (`prep_time`, `cook_time`, `total_time`) into minutes
@@ -211,6 +212,39 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Vercel Hobby → Pro transition
 - [ ] Google Play Store production release checks
 - [ ] `dart format`, `flutter analyze`, `flutter test` all passing
+
+---
+
+## Milestone 6 — Performance & low-end device optimization
+
+### 6.1 Baseline & measurement
+- [ ] Capture baseline on a low-end device: cold start, frame times, memory, APK size
+- [ ] Add a repeatable profiling/benchmark script
+
+### 6.2 Startup & initialization
+- [ ] Defer non-critical initialization until after first frame
+- [ ] Keep providers lazy; do not open the database at startup
+- [ ] Minimize plugin initialization on cold start
+
+### 6.3 UI rendering
+- [ ] Use lazy list/grid builders for recipes, grocery and pantry
+- [ ] Use `const` widgets and narrow Riverpod watches to avoid broad rebuilds
+- [ ] Keep spring animations short; avoid stacked expensive effects
+- [ ] Bound image decode and cache sizes
+
+### 6.4 Data & storage
+- [ ] Index Drift columns used by frequent queries
+- [ ] Batch outbox writes and sync settlements into single transactions
+- [ ] Resize/compress imported Paprika photos before storing
+
+### 6.5 Battery & background work
+- [ ] Bind wake lock only to active Cook Mode
+- [ ] Coalesce sync triggers; no polling loops
+- [ ] Use exact alarms; no idle foreground services
+
+### 6.6 Verification
+- [ ] Profile main screens on a low-end device for stable frame times
+- [ ] Recheck APK size, memory high-water mark and cold start after feature work
 
 ---
 
