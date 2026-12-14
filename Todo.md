@@ -50,7 +50,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Migration strategy from version 1
 
 ### 1.3 M3 Expressive theme layer
-- [ ] HTML color-palette reference file (visual spec sheet)
+- [x] HTML color-palette reference file (`palette.html`, static M3 Expressive spec sheet)
 - [ ] Culinary fallback palette tokens (Warm Tomato / Sage Herb / Saffron Gold / Warm Cream / Cast-Iron Charcoal / Parchment Border)
 - [ ] `ColorScheme` derived from culinary seed with M3 roles
 - [ ] Typography: Fraunces variable (display/headline) + Plus Jakarta Sans (body/label/numeric)
@@ -190,3 +190,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ## Change log
 
 - **Baseline:** Android-first template cleanup committed and pushed.
+- **1.3:** Added `palette.html` — static M3 Expressive color/typography/shape/motion spec sheet.

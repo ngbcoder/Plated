@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plated — Material 3 Expressive Specification</title>
+<style>
+  :root {
+    --tomato: #C84B31;
+    --sage: #4E6E58;
+    --saffron: #D99B26;
+    --cream: #FAF7F2;
+    --charcoal: #18181A;
+    --parchment: #E5E2DC;
+
+    --ink: #241F1B;
+    --muted: #6B625A;
+    --page: var(--cream);
+    --card: #FFFFFF;
+    --line: var(--parchment);
+
+    --display: "Fraunces", Georgia, "Times New Roman", serif;
+    --body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 48px 24px 80px;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--body);
+    line-height: 1.5;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  header {
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 48px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    color: var(--tomato);
+  }
+
+  header p {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: 1.02rem;
+  }
+
+  .eyebrow {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 14px;
+  }
+
+  section { margin-bottom: 56px; }
+
+  h2 {
+    font-family: var(--display);
+    font-weight: 650;
+    font-size: 1.9rem;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+  }
+
+  .section-note {
+    margin: 0 0 24px;
+    color: var(--muted);
+    max-width: 70ch;
+  }
+
+  /* Color swatches */
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+
+  .swatch {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    overflow: hidden;
+  }
+
+  .swatch .chip {
+    height: 120px;
+    display: flex;
+    align-items: flex-end;
+    padding: 16px 20px;
+  }
+
+  .swatch .chip span {
+    font-family: var(--body);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.82);
+    color: #241F1B;
+  }
+
+  .swatch.on-dark .chip span {
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+  }
+
+  .swatch .meta { padding: 18px 20px 22px; }
+
+  .swatch .role {
+    color: var(--tomato);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .swatch h3 {
+    font-family: var(--display);
+    font-weight: 650;
+    font-size: 1.3rem;
+    margin: 6px 0 2px;
+  }
+
+  .swatch .hex {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--sage);
+    margin-bottom: 10px;
+  }
+
+  .swatch p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+
+  /* Typography */
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+  }
+
+  .type-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 26px;
+  }
+
+  .type-card h3 { margin: 0 0 4px; font-size: 1rem; color: var(--tomato); }
+  .type-card .spec { margin: 0 0 18px; font-size: 0.84rem; color: var(--muted); }
+
+  .specimen-fraunces {
+    font-family: var(--display);
+    font-weight: 750;
+    font-size: 2.5rem;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .specimen-jakarta {
+    font-family: var(--body);
+    font-weight: 500;
+    font-size: 1.05rem;
+  }
+
+  .numeric-row {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  .numeric {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .numeric .n48 { font-size: 48px; line-height: 1; color: var(--tomato); display: block; }
+  .numeric .n20 { font-size: 20px; line-height: 1.2; color: var(--sage); display: block; }
+  .numeric .n18 { font-size: 18px; line-height: 1.2; color: var(--saffron); display: block; }
+  .numeric small { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted); margin-top: 6px; }
+
+  /* Shape */
+  .shape-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+  }
+
+  .shape-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 24px;
+  }
+
+  .shape-card .demo {
+    background: linear-gradient(135deg, var(--tomato), var(--saffron));
+    height: 90px;
+    margin-bottom: 16px;
+  }
+
+  .shape-card.card-24 .demo { border-radius: 24px; }
+  .shape-card.card-28 .demo { border-radius: 28px; }
+  .shape-card.sheet .demo {
+    border-radius: 32px 32px 0 0;
+    height: 110px;
+  }
+  .shape-card.pill .demo { height: 56px; border-radius: 28px; }
+
+  .shape-card h3 { margin: 0 0 4px; font-size: 0.95rem; }
+  .shape-card p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+  .shape-card code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    color: var(--sage);
+  }
+
+  /* Motion + haptics */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    overflow: hidden;
+    font-size: 0.9rem;
+  }
+  th, td { text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  th { background: #F5F1EB; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--tomato);
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  @media print {
+    body { padding: 0; background: #fff; }
+    .swatch, .type-card, .shape-card, table { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="eyebrow">Design system reference</span>
+    <h1>Plated — Material 3 Expressive</h1>
+    <p>Kitchen-optimized visual language: high glanceability at 36–48 inches,
+       generous touch affordances for wet fingers, and motion cues that replace
+       audio dependency. Derived from <code>design.md</code>.</p>
+  </header>
+
+  <section>
+    <h2>1 · Color system &amp; dynamic theming</h2>
+    <p class="section-note">Native Android 12+ wallpaper palettes are interrogated through
+      dynamic theming. When system theming is unavailable, this intentional culinary
+      seed palette provides warm legibility.</p>
+    <div class="swatch-grid">
+
+      <article class="swatch">
+        <div class="chip" style="background: var(--tomato);"><span>Primary Accent</span></div>
+        <div class="meta">
+          <div class="role">Primary accent</div>
+          <h3>Warm Tomato</h3>
+          <div class="hex">#C84B31</div>
+          <p>High-priority CTAs — “Start Cook Mode”, “Add Missing Items to Grocery”.</p>
+        </div>
+      </article>
+
+      <article class="swatch">
+        <div class="chip" style="background: var(--sage);"><span>Secondary Accent</span></div>
+        <div class="meta">
+          <div class="role">Secondary accent</div>
+          <h3>Sage Herb</h3>
+          <div class="hex">#4E6E58</div>
+          <p>Confirmation states, verified pantry quantities, checked shopping targets.</p>
+        </div>
+      </article>
+
+      <article class="swatch">
+        <div class="chip" style="background: var(--saffron);"><span>Tertiary Accent</span></div>
+        <div class="meta">
+          <div class="role">Tertiary accent</div>
+          <h3>Saffron Gold</h3>
+          <div class="hex">#D99B26</div>
+          <p>Active timer badges, critical cook warnings, nutritional macro callouts.</p>
+        </div>
+      </article>
+
+      <article class="swatch">
+        <div class="chip" style="background: var(--cream);"><span>Light Surface</span></div>
+        <div class="meta">
+          <div class="role">Light surface</div>
+          <h3>Warm Cream</h3>
+          <div class="hex">#FAF7F2</div>
+          <p>Base background in light mode; minimizes blue-light strain in daytime kitchens.</p>
+        </div>
+      </article>
+
+      <article class="swatch on-dark">
+        <div class="chip" style="background: var(--charcoal);"><span>Dark Surface</span></div>
+        <div class="meta">
+          <div class="role">Dark surface</div>
+          <h3>Cast-Iron Charcoal</h3>
+          <div class="hex">#18181A</div>
+          <p>OLED-optimized low-glare base; eliminates high-contrast flare under dim lighting.</p>
+        </div>
+      </article>
+
+      <article class="swatch">
+        <div class="chip" style="background: var(--parchment);"><span>Neutral Outline</span></div>
+        <div class="meta">
+          <div class="role">Neutral outline</div>
+          <h3>Parchment Border</h3>
+          <div class="hex">#E5E2DC</div>
+          <p>Soft structural separators that maintain boundaries without cluttering lists.</p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>2 · Typography &amp; hierarchy</h2>
+    <p class="section-note">Dual-font structure pairs editorial culinary warmth with technical UI clarity.</p>
+    <div class="type-grid">
+
+      <div class="type-card">
+        <h3>Fraunces Variable</h3>
+        <p class="spec">Optical-size serif · weights 600–800 · display &amp; headline</p>
+        <div class="specimen-fraunces">Recipes worth sharing</div>
+        <p class="spec" style="margin-top:14px;">Recipe titles, hero banners, active modal headers.</p>
+      </div>
+
+      <div class="type-card">
+        <h3>Plus Jakarta Sans</h3>
+        <p class="spec">Geometric high-x-height sans · body, label &amp; numeric</p>
+        <div class="specimen-jakarta">Simmer for 12 minutes, stirring occasionally.</div>
+        <p class="spec" style="margin-top:14px;">Micro-copy, ingredient listings, structural settings.</p>
+      </div>
+
+    </div>
+
+    <div class="type-card" style="margin-top:20px;">
+      <h3>Emphasized typographic tokens</h3>
+      <p class="spec">Over-indexed, tabular numerals for runtime kitchen metrics.</p>
+      <div class="numeric-row">
+        <div class="numeric"><span class="n48">12:04</span><small>48sp · floating timer countdown</small></div>
+        <div class="numeric"><span class="n20">1½×</span><small>20sp bold · recipe scaling ratio</small></div>
+        <div class="numeric"><span class="n18">03 / 08</span><small>18sp semibold · Cook Mode step</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3 · Shape &amp; container morphing</h2>
+    <p class="section-note">Generous radii and asymmetric sheets favor glanceability; floating elements
+      morph between states while preserving visual continuity.</p>
+    <div class="shape-grid">
+
+      <div class="shape-card card-24">
+        <div class="demo"></div>
+        <h3>24dp cards</h3>
+        <p><code>border-radius: 24dp</code><br>Standard content cards.</p>
+      </div>
+
+      <div class="shape-card card-28">
+        <div class="demo"></div>
+        <h3>28dp hero cards</h3>
+        <p><code>border-radius: 28dp</code><br>Recipe heroes, active step boxes.</p>
+      </div>
+
+      <div class="shape-card sheet">
+        <div class="demo"></div>
+        <h3>32dp sheet tops</h3>
+        <p><code>32dp top corners</code><br>Dialogs, bottom sheets, drawers.</p>
+      </div>
+
+      <div class="shape-card pill">
+        <div class="demo"></div>
+        <h3>56dp pill toolbar</h3>
+        <p><code>height 56dp · radius 28dp</code><br>Morphs into timer tray or checklist.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>4 · Spring motion &amp; tactile feedback</h2>
+    <p class="section-note">Physics-based spring models replace mechanical linear transitions.</p>
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Value</th><th>Applied to</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Mass</td><td><code>1.0</code></td><td>Spring baseline</td></tr>
+        <tr><td>Stiffness</td><td><code>180.0</code></td><td>Spring baseline</td></tr>
+        <tr><td>Damping</td><td><code>22.0</code></td><td>Spring baseline</td></tr>
+        <tr><td>Medium impact</td><td><code>HapticFeedbackType.mediumImpact</code></td><td>Checkbox toggles</td></tr>
+        <tr><td>Heavy impact</td><td><code>HapticFeedbackType.heavyImpact</code></td><td>Countdown completions</td></tr>
+        <tr><td>Subtle tick</td><td><code>selectionClick</code></td><td>Meal grid drag-and-drop reordering</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    Static reference sheet · Plated Material 3 Expressive system · source: <code>design.md</code>
+  </footer>
+
+</div>
+</body>
+</html>
