@@ -87,6 +87,23 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Clean DOM fallback for broken microdata
 - [ ] Route malformed markup to LLM fallback parser
 
+### 1.8 Paprika native import (`.paprikarecipes` / `.paprikarecipe`)
+- [x] Research format: bulk file is a ZIP of gzip-compressed JSON, one per recipe
+- [ ] Obtain a sample export from the user to validate edge cases
+- [ ] Parse bulk `.paprikarecipes` (ZIP) and single `.paprikarecipe` (gzip) files
+- [ ] Map flat JSON keys: `name`, `description`, `ingredients`, `directions`, `notes`, `categories`
+- [ ] Parse human timing strings (`prep_time`, `cook_time`, `total_time`) into minutes
+- [ ] Parse `servings` and `scale` factor; split newline-delimited ingredients/instructions
+- [ ] Map `rating`, `difficulty`, `on_favorites` → rating and `is_favorite`
+- [ ] Preserve `source`, `source_url` and `created` timestamps
+- [ ] Decode `photo_data` base64 JPEG primary photo and `photos[]` additional images
+- [ ] Preserve Paprika `uid`/`hash` for stable re-import deduplication
+- [ ] Import categories into cookbooks/categories without duplicates
+- [ ] Retain `nutritional_info` as free text pending nutrition work (M5.2)
+- [ ] Import progress UI with per-file error reporting and success/skip counts
+- [ ] Idempotent re-import (no duplicate copies)
+- [ ] Add parser tests against a sample export fixture
+
 ---
 
 ## Milestone 2 — Phase 2: Hands-Free Cook Mode
