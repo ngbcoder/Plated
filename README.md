@@ -1,4 +1,4 @@
-# {{PROJECT_NAME}}
+# plated
 
 An opinionated Flutter app starter targeting Flutter 3.50.2 / Dart 3.14.2.
 Six platforms scaffolded (Android, iOS, web, Linux, macOS, Windows), one
@@ -32,9 +32,9 @@ Tokens are written as a double-braced name (for example, the first name below).
 |-|-|-|
 | `PROJECT_NAME` | Dart package name / project slug | `NAME` argument |
 | `PACKAGE_NAME` | Android/iOS/macOS bundle identifier | derived from `--module` |
-| `PACKAGE_PATH` | package as directory path | `{{PACKAGE_NAME}}` with dots replaced |
+| `PACKAGE_PATH` | package as directory path | `com.hoid.plated` with dots replaced |
 | `APP_NAME` | window / launcher title | title-cased slug |
-| `{{COPYRIGHT_HOLDER}}`, `{{YEAR}}` | license and generated file metadata | GitHub user, current year |
+| `Nolan Bragan`, `2026` | license and generated file metadata | GitHub user, current year |
 
 ## Layout
 

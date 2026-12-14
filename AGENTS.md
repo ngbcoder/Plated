@@ -1,4 +1,4 @@
-# Agent instructions — {{PROJECT_NAME}}
+# Agent instructions — plated
 
 ## Structure
 

@@ -8,7 +8,7 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '{{APP_NAME}}',
+      title: 'Plated',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
@@ -24,8 +24,8 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('{{APP_NAME}}')),
-      body: const Center(child: Text('Hello, {{APP_NAME}}!')),
+      appBar: AppBar(title: const Text('Plated')),
+      body: const Center(child: Text('Hello, Plated!')),
     );
   }
 }

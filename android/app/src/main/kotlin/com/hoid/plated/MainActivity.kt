@@ -1,4 +1,4 @@
-package {{PACKAGE_NAME}}
+package com.hoid.plated
 
 import io.flutter.embedding.android.FlutterActivity
 
