@@ -67,6 +67,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Floating Kitchen Toolbar scaffolding (TTS, scale, timer tray, wake lock)
 
 ### 1.5 Recipe Box
+- [x] Recipe Box main-screen HTML mockup (`mainscreen.html`, static, no logo asset)
 - [ ] Recipe list with hero cards
 - [ ] Cookbook organization
 - [ ] Hierarchical categories + freeform tags
@@ -191,3 +192,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 
 - **Baseline:** Android-first template cleanup committed and pushed.
 - **1.3:** Added `palette.html` — static M3 Expressive color/typography/shape/motion spec sheet.
+- **1.5:** Added `mainscreen.html` — static Recipe Box mockup (no logo asset; user will supply branding).
