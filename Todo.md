@@ -34,6 +34,14 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Replace text placeholders in HTML mockups with supplied logos
 - [ ] Generate 512px Play Store icon and feature graphic at launch
 
+### 0.4 Distribution & CI
+- [x] Signed release workflow on `v*` tags + manual runs (`.github/workflows/release.yml`)
+- [x] Env-based release signing in `build.gradle.kts`, debug-signing fallback for local builds
+- [x] Obtainium-compatible GitHub Release APK assets (tagged releases; rolling `latest` pre-release for manual runs)
+- [x] Living `README.md` (status, Obtainium install, build, releasing/secrets docs)
+- [ ] Add `PLATED_*` signing secrets to the GitHub repo (maintainer action; required before first tagged release)
+- [ ] Cut first tagged release and verify the Obtainium update flow end-to-end
+
 ---
 
 ## Milestone 1 — Phase 1: Foundation & M3 Expressive UI
@@ -255,3 +263,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.5:** Added `mainscreen.html` — static Recipe Box mockup (no logo asset; user will supply branding).
 - **1.1:** Added all planned dependencies, locked resolution, and verified `dart format`, `flutter analyze`, and `build_runner` all pass.
 - **1.2:** Added `lib/data/` (tables, DAOs, `AppDatabase`), Drift codegen output, direct `drift` dependency; analyze and tests pass.
+- **0.4:** Added signed-release GitHub Action (`v*` tags + manual), env-based Gradle signing with debug fallback, gitignore guard for keystores, and a living README with Obtainium/secrets docs. Maintainer still needs to add the `PLATED_*` signing secrets before the first tagged release.

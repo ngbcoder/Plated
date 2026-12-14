@@ -4,6 +4,26 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing comes from environment variables (set by CI from GitHub
+// Secrets; see README.md "Releasing"). Unset locally -> debug signing fallback.
+val releaseKeystoreFile = System.getenv("PLATED_KEYSTORE_FILE")
+val releaseKeystorePassword = System.getenv("PLATED_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("PLATED_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("PLATED_KEY_PASSWORD")
+val hasReleaseSigning =
+    listOf(releaseKeystoreFile, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
+        .any { it != null }
+
+if (hasReleaseSigning) {
+    require(
+        releaseKeystoreFile != null && releaseKeystorePassword != null &&
+            releaseKeyAlias != null && releaseKeyPassword != null,
+    ) {
+        "Release signing requires PLATED_KEYSTORE_FILE, PLATED_KEYSTORE_PASSWORD, " +
+            "PLATED_KEY_ALIAS and PLATED_KEY_PASSWORD to all be set."
+    }
+}
+
 android {
     namespace = "com.hoid.plated"
     compileSdk = flutter.compileSdkVersion
@@ -29,11 +49,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = file(releaseKeystoreFile!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig =
+                if (hasReleaseSigning) {
+                    signingConfigs.getByName("release")
+                } else {
+                    // Local development fallback so `flutter run --release` works.
+                    signingConfigs.getByName("debug")
+                }
         }
     }
 }

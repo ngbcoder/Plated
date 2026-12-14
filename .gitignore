@@ -44,5 +44,11 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Release signing material (CI injects the keystore from GitHub Secrets)
+*.jks
+*.keystore
+keystore.properties
+android/key.properties
+
 # Widget Preview related
 .widget_preview/
