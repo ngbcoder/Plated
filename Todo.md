@@ -31,12 +31,12 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ## Milestone 1 — Phase 1: Foundation & M3 Expressive UI
 
 ### 1.1 Dependencies & code generation
-- [ ] Add local persistence deps (`drift`, `drift_flutter`, `sqlite3_flutter_libs`)
-- [ ] Add state-management deps (`flutter_riverpod`, `riverpod_annotation`, `riverpod_generator`)
-- [ ] Add theming deps (`dynamic_color`, `google_fonts`)
-- [ ] Add utility deps (`uuid`, `path_provider`, `intl`)
-- [ ] Configure `build_runner` / `drift_dev` / `riverpod_generator`
-- [ ] Verify `flutter pub get` and a clean `flutter analyze`
+- [x] Add local persistence deps (`drift_flutter` 0.3.1, transitively `drift` 2.36.0 + `sqlite3_flutter_libs`)
+- [x] Add state-management deps (`flutter_riverpod` 3.5.0, `riverpod_annotation` 4.0.8, `riverpod_generator` 4.0.10)
+- [x] Add theming deps (`dynamic_color` 2.1.0, `google_fonts` 9.0.0)
+- [x] Add utility deps (`uuid` 4.7.0, `path_provider` 2.1.6, `intl` 0.20.3)
+- [x] Configure `build_runner` 2.17.1 / `drift_dev` 2.36.0 / `riverpod_generator` 4.0.10
+- [x] Verify `flutter pub get` and a clean `flutter analyze` (targeted ignore for Flutter master's `material.dart` deprecation)
 
 ### 1.2 Drift SQLite schema (soft-delete + UUID + epoch ms)
 - [ ] `households` table
@@ -193,3 +193,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **Baseline:** Android-first template cleanup committed and pushed.
 - **1.3:** Added `palette.html` — static M3 Expressive color/typography/shape/motion spec sheet.
 - **1.5:** Added `mainscreen.html` — static Recipe Box mockup (no logo asset; user will supply branding).
+- **1.1:** Added all planned dependencies, locked resolution, and verified `dart format`, `flutter analyze`, and `build_runner` all pass.
