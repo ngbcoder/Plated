@@ -6,7 +6,7 @@ class HouseholdManager {
 
   /// Generates a random 6-character uppercase alphanumeric invite code.
   static String generateInviteCode() {
-    final rand = Random();
+    final rand = Random.secure();
     return List.generate(6, (_) => _chars[rand.nextInt(_chars.length)]).join();
   }
 

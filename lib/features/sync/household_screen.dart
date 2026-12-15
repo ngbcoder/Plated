@@ -21,7 +21,7 @@ class HouseholdScreen extends ConsumerStatefulWidget {
 }
 
 class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
-  String _inviteCode = 'PLATED88';
+  String _inviteCode = HouseholdManager.generateInviteCode();
   bool _isSyncing = false;
 
   void _generateCode() {
