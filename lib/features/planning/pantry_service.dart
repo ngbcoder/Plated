@@ -41,6 +41,27 @@ class OffProduct {
   final String? quantityText;
 }
 
+/// Returns [value] trimmed when it is a non-empty string, else null.
+///
+/// The OFF API is not perfectly typed — never cast its fields directly:
+/// a cast failure used to abort the whole lookup (the catch-all in
+/// [PantryService.lookupBarcode] turned it into "no match").
+String? _stringField(dynamic value) {
+  if (value is! String) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+/// Package size for display. The API sends `quantity` as a human-readable
+/// string ("400 g", "20 fl oz") and `product_quantity` as a number
+/// (400, 591.47) — prefer the string, fall back to the number coerced.
+String? _quantityText(dynamic quantity, dynamic productQuantity) {
+  final humanReadable = _stringField(quantity);
+  if (humanReadable != null) return humanReadable;
+  if (productQuantity is num) return productQuantity.toString();
+  return _stringField(productQuantity);
+}
+
 /// Pantry writes with sync-outbox enqueueing, plus Open Food Facts
 /// barcode lookup.
 class PantryService {
@@ -125,13 +146,16 @@ class PantryService {
       final product = decoded['product'];
       if (product is! Map<String, dynamic>) return null;
       final name =
-          (product['product_name_en'] ?? product['product_name']) as String?;
-      if (name == null || name.trim().isEmpty) return null;
+          _stringField(product['product_name_en']) ??
+          _stringField(product['product_name']);
+      if (name == null) return null;
       return OffProduct(
-        name: name.trim(),
-        brand: product['brands'] as String?,
-        quantityText:
-            (product['product_quantity'] ?? product['quantity']) as String?,
+        name: name,
+        brand: _stringField(product['brands']),
+        quantityText: _quantityText(
+          product['quantity'],
+          product['product_quantity'],
+        ),
       );
     } catch (_) {
       return null;

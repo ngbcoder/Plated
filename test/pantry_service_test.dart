@@ -75,8 +75,12 @@ void main() {
             'status': 1,
             'product': {
               'product_name': 'Nutella',
+              'product_name_en': 'Nutella',
               'brands': 'Ferrero',
-              'product_quantity': '750 g',
+              // Real API shape: product_quantity is numeric (400),
+              // quantity is the human-readable string ("400 g").
+              'product_quantity': 400,
+              'quantity': '400 g',
             },
           }),
           200,
@@ -88,7 +92,29 @@ void main() {
       expect(product, isNotNull);
       expect(product!.name, 'Nutella');
       expect(product.brand, 'Ferrero');
-      expect(product.quantityText, '750 g');
+      expect(product.quantityText, '400 g');
+    });
+
+    test('lookupBarcode falls back to numeric product_quantity', () async {
+      final client = MockClient((request) async {
+        return http.Response(
+          json.encode({
+            'status': 1,
+            'product': {
+              'product_name': 'Coca-Cola',
+              'brands': 'Coca-Cola',
+              'product_quantity': 591.47,
+            },
+          }),
+          200,
+        );
+      });
+      final service = PantryService(db, httpClient: client);
+
+      final product = await service.lookupBarcode('049000000443');
+      expect(product, isNotNull);
+      expect(product!.name, 'Coca-Cola');
+      expect(product.quantityText, '591.47');
     });
 
     test('lookupBarcode returns null for unknown products', () async {
