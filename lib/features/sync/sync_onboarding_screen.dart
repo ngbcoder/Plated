@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shell/app_shell.dart';
 import '../../theme/app_motion.dart';
@@ -101,11 +102,17 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
     }
   }
 
+  Future<void> _markOnboardingComplete() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('plated_onboarding_complete', true);
+  }
+
   Future<void> _saveAndContinue() async {
     final input = _urlController.text.trim();
     if (input.isNotEmpty) {
       await ref.read(syncConfigProvider.notifier).setUrl(input);
     }
+    await _markOnboardingComplete();
     PlatedHaptics.checkboxToggle();
 
     if (mounted) {
@@ -297,12 +304,15 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                   const SizedBox(height: 16),
                   Center(
                     child: TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (context) => const AppShell(),
-                          ),
-                        );
+                      onPressed: () async {
+                        await _markOnboardingComplete();
+                        if (context.mounted) {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                              builder: (context) => const AppShell(),
+                            ),
+                          );
+                        }
                       },
                       child: const Text('Skip for now (Local Only)'),
                     ),

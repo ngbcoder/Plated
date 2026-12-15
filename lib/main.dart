@@ -5,12 +5,17 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import 'data/update_checker.dart';
 import 'features/importer/import_dialog.dart';
 import 'features/sync/auth_service.dart';
 import 'features/sync/invite_link.dart';
 import 'features/sync/sync_onboarding_screen.dart';
+import 'shell/app_shell.dart';
 import 'theme/theme_provider.dart';
 
 void main() => runApp(const ProviderScope(child: App()));
@@ -51,10 +56,14 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _subscription;
   StreamSubscription<List<SharedMediaFile>>? _shareSubscription;
+  bool _onboardingDone = false;
+  bool _updateDialogShown = false;
 
   @override
   void initState() {
     super.initState();
+    _loadOnboardingDone();
+    _maybeCheckForUpdate();
     _appLinks.getInitialLink().then(_handleLink).catchError((_) {});
     _subscription = _appLinks.uriLinkStream.listen(
       _handleLink,
@@ -143,6 +152,74 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
     );
   }
 
+  /// Skips onboarding on later launches once it has been completed
+  /// (or a sync URL was saved by an earlier version of the app).
+  Future<void> _loadOnboardingDone() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final done = prefs.getBool('plated_onboarding_complete') ?? false;
+      final savedUrl = prefs.getString('plated_vercel_sync_url');
+      if ((done || (savedUrl != null && savedUrl.isNotEmpty)) && mounted) {
+        setState(() => _onboardingDone = true);
+      }
+    } catch (_) {
+      // Storage unavailable: fall back to showing onboarding.
+    }
+  }
+
+  /// Throttled (24h) GitHub Releases check; prompts when a newer
+  /// signed build exists. Best-effort: failures are silent.
+  Future<void> _maybeCheckForUpdate() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final lastCheck = prefs.getInt('plated_last_update_check_ms') ?? 0;
+      if (now - lastCheck < const Duration(hours: 24).inMilliseconds) {
+        return;
+      }
+      await prefs.setInt('plated_last_update_check_ms', now);
+
+      final info = await PackageInfo.fromPlatform();
+      final update = await ref
+          .read(updateCheckerProvider)
+          .checkLatest(currentVersion: info.version);
+      if (update == null || !mounted || _updateDialogShown) return;
+      _updateDialogShown = true;
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Update available'),
+          content: Text(
+            'Plated ${update.versionLabel} is available.\n\n'
+            'You have version ${info.version}.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Later'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                final url = update.downloadUrl ?? update.releaseUrl;
+                if (url.isNotEmpty) {
+                  await launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  );
+                }
+              },
+              child: const Text('Update'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      // Update checks must never break launch.
+    }
+  }
+
   Future<void> _showDialog(String title, String message) async {
     if (!mounted) return;
     await showDialog<void>(
@@ -205,5 +282,6 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) =>
+      _onboardingDone ? const AppShell() : widget.child;
 }
