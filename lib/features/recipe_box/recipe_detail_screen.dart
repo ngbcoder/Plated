@@ -11,6 +11,7 @@ import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
 import 'cook_mode_screen.dart';
+import 'recipe_edit_screen.dart';
 import 'recipe_scaler.dart';
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
@@ -49,6 +50,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       ),
     );
     PlatedHaptics.checkboxToggle();
+  }
+
+  Future<void> _openEditor(Recipe recipe) async {
+    final result = await Navigator.of(context).push<dynamic>(
+      MaterialPageRoute(builder: (context) => RecipeEditScreen(recipe: recipe)),
+    );
+    if (!mounted) return;
+    if (result == 'deleted') {
+      Navigator.of(context).pop();
+    }
+    // On save (true) the watchRecipe stream rebuilds with new values.
   }
 
   Future<void> _openCookMode(Recipe recipe, int servings) async {
@@ -166,6 +178,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   ),
                 ),
                 actions: [
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined, color: Colors.white),
+                    tooltip: 'Edit recipe',
+                    onPressed: () => _openEditor(recipe),
+                  ),
                   IconButton(
                     icon: Icon(
                       recipe.isFavorite
