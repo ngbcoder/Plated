@@ -163,9 +163,9 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Upstash Ratelimit guard (100 req/min, IP + user identity)
 
 ### 3.2 Household model
-- [ ] Redis key layout (`household:{id}:meta`, `:members`, `:recipes`, `:grocery`, `:pantry`, `:meal_plans`)
-- [ ] 6-char invite code generation + hash + 48h TTL
-- [ ] Android App Link (`https://plated.app/join?code=XXXXXX`)
+- [x] Redis key layout (`household:{id}:meta`, `:members`, `:recipes`, `:grocery`, `:pantry`, `:meal_plans`)
+- [x] 6-char invite code generation + hash + 48h TTL
+- [x] Android App Link (`https://plated.app/join?code=XXXXXX`)
 - [ ] Invite redemption + `SISMEMBER` authorization
 - [ ] Full sync on join (`lastSyncAt: 0`)
 
@@ -275,4 +275,5 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.5:** Added local recipe detail view (`lib/features/recipe_box/recipe_detail_screen.dart`), pure Dart recipe scaling engine with fraction formatting (`recipe_scaler.dart`), photo header support, favorite toggle, interactive ingredient strikethrough, and step completion checklist.
 - **1.7:** Implemented Web Clipper (`lib/features/importer/web_clipper.dart`) for extracting `Schema.org/Recipe` JSON-LD graphs and OpenGraph microdata fallbacks from recipe URLs, with ISO 8601 duration parsing and UI integration in `import_dialog.dart`.
 - **1.8:** Implemented Paprika recipe importer (`lib/features/importer/paprika_importer.dart`) handling `.paprikarecipes` (ZIP) and `.paprikarecipe` (GZip/JSON) formats, human duration parsing, category-to-cookbook mapping, idempotent upserts by Paprika UID, import bottom sheet (`import_dialog.dart`), and reactive SQLite database stream binding to `RecipeBoxScreen`.
+- **3.2:** Implemented Family Household & Sync settings screen (`lib/features/sync/household_screen.dart`), 6-character alphanumeric invite code generator & sharing link utility (`household_manager.dart`), and outbox sync status monitoring wired into the profile header.
 - **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.

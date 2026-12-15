@@ -8,6 +8,7 @@ import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
 import '../importer/import_dialog.dart';
+import '../sync/household_screen.dart';
 import 'advanced_search_sheet.dart';
 import 'recipe_detail_screen.dart';
 import 'recipe_summary.dart';
@@ -188,13 +189,23 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
               ],
             ),
           ),
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: theme.colorScheme.secondary,
-            child: Text(
-              'JD',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onSecondary,
+          InkWell(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const HouseholdScreen(),
+                ),
+              );
+            },
+            borderRadius: BorderRadius.circular(20),
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: theme.colorScheme.secondary,
+              child: Text(
+                'JD',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onSecondary,
+                ),
               ),
             ),
           ),
@@ -671,6 +682,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
 
   Widget _emptyState(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
       child: Center(
@@ -690,7 +702,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
             Text(
               'Try a different search or filter.',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],
