@@ -162,8 +162,9 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
 
   Widget _header(BuildContext context) {
     final theme = Theme.of(context);
+    final topPadding = MediaQuery.of(context).padding.top;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      padding: EdgeInsets.fromLTRB(20, topPadding + 16, 20, 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

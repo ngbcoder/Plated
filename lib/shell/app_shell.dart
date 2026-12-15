@@ -91,6 +91,7 @@ class _AppShellState extends State<AppShell> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: _index,
             onDestinationSelected: _select,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
             destinations: [
               for (final d in _destinations)
                 NavigationDestination(
