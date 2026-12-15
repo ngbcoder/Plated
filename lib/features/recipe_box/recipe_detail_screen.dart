@@ -420,25 +420,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                           style: theme.textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerLowest,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: scheme.outlineVariant),
-                          ),
-                          child: Text(
-                            recipe.notes!,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              height: 1.5,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
+                        _notesCard(recipe.notes!, theme, scheme),
                       ],
 
-                      const SizedBox(height: 100),
+                      const SizedBox(height: 170),
                     ],
                   ),
                 ),
@@ -446,7 +431,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ],
           ),
           bottomSheet: Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            // viewPadding (not padding): Scaffold strips bottom padding
+            // inside bottomSheet, so SafeArea alone lets the button slide
+            // under the system nav bar on edge-to-edge devices.
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              20 + MediaQuery.viewPaddingOf(context).bottom,
+            ),
             decoration: BoxDecoration(
               color: scheme.surface,
               boxShadow: [
@@ -457,21 +450,112 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 ),
               ],
             ),
-            child: SafeArea(
-              child: SizedBox(
-                width: double.infinity,
-                height: PlatedShapes.toolbarHeight,
-                child: FilledButton.icon(
-                  onPressed: () => _openCookMode(recipe, servings),
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('Start Cook Mode'),
-                  style: FilledButton.styleFrom(shape: const StadiumBorder()),
-                ),
+            child: SizedBox(
+              width: double.infinity,
+              height: PlatedShapes.toolbarHeight,
+              child: FilledButton.icon(
+                onPressed: () => _openCookMode(recipe, servings),
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Start Cook Mode'),
+                style: FilledButton.styleFrom(shape: const StadiumBorder()),
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _notesCard(String notes, ThemeData theme, ColorScheme scheme) {
+    final sections = parseNotesSections(notes);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var s = 0; s < sections.length; s++) ...[
+            if (sections[s].header != null) ...[
+              Text(
+                sections[s].header!,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            _notesBody(sections[s].body, theme, scheme),
+            if (s < sections.length - 1) const SizedBox(height: 16),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _notesBody(String body, ThemeData theme, ColorScheme scheme) {
+    final nutrition = parseNutritionEntries(body);
+    if (nutrition != null) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final entry in nutrition)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '${entry.label} ',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    TextSpan(
+                      text: entry.value,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    final paragraphs = body
+        .split(RegExp(r'\n\s*\n'))
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < paragraphs.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Text(
+            paragraphs[i].replaceAll('\n', ' '),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              height: 1.5,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -520,3 +604,62 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     );
   }
 }
+
+/// Splits raw recipe notes into sections at markdown-style headers
+/// (`#`, `##`, `###` lines), returning each section's header (without
+/// the hashes) and body text.
+List<({String? header, String body})> parseNotesSections(String notes) {
+  final sections = <({String? header, String body})>[];
+  final bodyLines = <String>[];
+  String? header;
+
+  void flush() {
+    final body = bodyLines.join('\n').trim();
+    if (header != null || body.isNotEmpty) {
+      sections.add((header: header, body: body));
+    }
+    bodyLines.clear();
+    header = null;
+  }
+
+  for (final line in notes.split('\n')) {
+    final headerMatch = RegExp(r'^#{1,6}\s*(.+)$').firstMatch(line.trim());
+    if (headerMatch != null) {
+      flush();
+      header = headerMatch.group(1)!.trim();
+    } else {
+      bodyLines.add(line);
+    }
+  }
+  flush();
+  return sections;
+}
+
+/// Parses a Paprika-style nutrition line
+/// ("calories: 339kcal, carbohydrates: 41g, protein: 4g, ...") into
+/// label/value entries, or null if [body] is not a nutrition line.
+List<({String label, String value})>? parseNutritionEntries(String body) {
+  final flat = body.replaceAll('\n', ' ');
+  if (!flat.contains('calories:')) return null;
+  final entries = <({String label, String value})>[];
+  for (final part in flat.split(',')) {
+    final trimmed = part.trim();
+    if (trimmed.isEmpty) continue;
+    final colon = trimmed.indexOf(':');
+    if (colon <= 0) return null;
+    final label = trimmed.substring(0, colon).trim();
+    final value = trimmed.substring(colon + 1).trim();
+    if (label.isEmpty || value.isEmpty) return null;
+    entries.add((label: _titleCase(label), value: value));
+  }
+  return entries.isEmpty ? null : entries;
+}
+
+String _titleCase(String text) => text
+    .split(' ')
+    .map(
+      (word) => word.isEmpty
+          ? word
+          : '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}',
+    )
+    .join(' ');
