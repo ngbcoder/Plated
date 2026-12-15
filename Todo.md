@@ -170,12 +170,12 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Full sync on join (`lastSyncAt: 0`)
 
 ### 3.3 Delta sync protocol
-- [ ] `POST /api/sync` request schema
-- [ ] Monotonic server timestamp allocation
-- [ ] Last-Write-Wins conflict resolution
-- [ ] Delta response generation (filter `updatedAt > lastSyncAt`)
-- [ ] Client outbox drain + transactional settlement
-- [ ] Purge acknowledged mutations + persist `serverTime` as `lastSyncAt`
+- [x] `POST /api/sync` request schema
+- [x] Monotonic server timestamp allocation
+- [x] Last-Write-Wins conflict resolution
+- [x] Delta response generation (filter `updatedAt > lastSyncAt`)
+- [x] Client outbox drain + transactional settlement
+- [x] Purge acknowledged mutations + persist `serverTime` as `lastSyncAt`
 
 ---
 
@@ -277,4 +277,5 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.8:** Implemented Paprika recipe importer (`lib/features/importer/paprika_importer.dart`) handling `.paprikarecipes` (ZIP) and `.paprikarecipe` (GZip/JSON) formats, human duration parsing, category-to-cookbook mapping, idempotent upserts by Paprika UID, import bottom sheet (`import_dialog.dart`), and reactive SQLite database stream binding to `RecipeBoxScreen`.
 - **3.1:** Implemented Vercel serverless TypeScript edge function (`edge/api/sync.ts`) with Upstash Redis storage, JWT Bearer token authentication guard (`jose`), and sliding window Upstash Ratelimit guard (100 req/min).
 - **3.2:** Implemented Family Household & Sync settings screen (`lib/features/sync/household_screen.dart`), 6-character alphanumeric invite code generator & sharing link utility (`household_manager.dart`), and outbox sync status monitoring wired into the profile header.
+- **3.3:** Implemented client-side Delta Sync Service (`lib/data/sync_service.dart`) for outbox mutation drainage, transactional settlement, delta insertion, and outbox purging, along with comprehensive unit tests (`test/sync_service_test.dart`).
 - **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.
