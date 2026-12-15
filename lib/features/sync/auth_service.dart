@@ -111,6 +111,87 @@ class AuthService {
     return _handleAuthResponse(response, isSignUp: true);
   }
 
+  /// Signs in with a provider ID token obtained natively on-device
+  /// (Google Sign-In). Better Auth verifies the token with the provider
+  /// and returns the same session cookie + user shape as email sign-in.
+  Future<AuthUser> signInWithIdToken(String provider, String idToken) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/sign-in/social'),
+      headers: _jsonHeaders(),
+      body: json.encode({
+        'provider': provider,
+        'idToken': {'token': idToken},
+      }),
+    );
+    return _handleAuthResponse(response, isSignUp: false);
+  }
+
+  /// Asks Neon Auth for the browser authorization URL for [provider]
+  /// (used for Discord). The browser flow lands back in the app via the
+  /// `plated://auth/callback` deep link, which must be a trusted
+  /// callback in Neon Auth (see InviteLinkGate / completeOAuthWithCookie).
+  Future<String> getSocialAuthorizationUrl(String provider) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/sign-in/social'),
+      headers: _jsonHeaders(),
+      body: json.encode({
+        'provider': provider,
+        'callbackURL': 'plated://auth/callback',
+      }),
+    );
+    final body = _decodeJson(response.body);
+    if (response.statusCode == 200) {
+      final url = body?['url'] as String?;
+      if (url != null && url.isNotEmpty) return url;
+    }
+    throw AuthException(
+      body?['error'] as String? ??
+          body?['message'] as String? ??
+          'Social sign-in is unavailable (HTTP ${response.statusCode}).',
+    );
+  }
+
+  /// Completes a browser OAuth flow handed back via deep link. The
+  /// session cookie arrives in the redirect's `cookie` query parameter
+  /// (appended by Better Auth's mobile/Expo callback handling); we store
+  /// it and load the user from `/get-session`.
+  Future<AuthUser> completeOAuthWithCookie(String rawCookie) async {
+    final cookie =
+        _extractSessionCookie(rawCookie) ?? rawCookie.split(';').first.trim();
+    if (!cookie.contains('=')) {
+      throw const AuthException(
+        'The sign-in redirect did not include a session. '
+        'Please try email sign-in.',
+      );
+    }
+    _cookie = cookie;
+    _cachedJwt = null;
+    _cachedJwtExpiry = null;
+
+    final response = await _client.get(
+      Uri.parse('$baseUrl/get-session'),
+      headers: _jsonHeaders(cookie: cookie),
+    );
+    final body = response.statusCode == 200 ? _decodeJson(response.body) : null;
+    final userJson =
+        (body?['user'] as Map<String, dynamic>?) ??
+        (body != null && body.containsKey('email') ? body : null);
+    if (userJson == null) {
+      await _clearSession();
+      throw const AuthException(
+        'Browser sign-in finished, but no session could be established. '
+        'Please try email sign-in.',
+      );
+    }
+    _currentUser = AuthUser(
+      id: userJson['id'] as String? ?? '',
+      email: userJson['email'] as String? ?? '',
+      name: userJson['name'] as String?,
+    );
+    await _persistSession();
+    return _currentUser!;
+  }
+
   Future<void> signOut() async {
     final cookie = _cookie;
     if (cookie != null) {
@@ -337,6 +418,22 @@ class AuthNotifier extends Notifier<AuthUser?> {
 
   Future<AuthUser> signUp(String name, String email, String password) async {
     final user = await _service.signUp(name, email, password);
+    state = user;
+    return user;
+  }
+
+  Future<AuthUser> signInWithIdToken(String provider, String idToken) async {
+    final user = await _service.signInWithIdToken(provider, idToken);
+    state = user;
+    return user;
+  }
+
+  Future<String> socialAuthorizationUrl(String provider) {
+    return _service.getSocialAuthorizationUrl(provider);
+  }
+
+  Future<AuthUser> completeOAuthWithCookie(String cookie) async {
+    final user = await _service.completeOAuthWithCookie(cookie);
     state = user;
     return user;
   }

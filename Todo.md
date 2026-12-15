@@ -226,6 +226,16 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Google Play Store production release checks
 - [ ] `dart format`, `flutter analyze`, `flutter test` all passing
 
+### 5.4 Web app (Next.js on Vercel)
+- [ ] Scaffold separate Next.js (App Router, TypeScript) app in `web/` as its own Vercel project (e.g. `plated-web.vercel.app`, Root Directory `web/`)
+- [ ] Neon Auth via `@neon/auth`: server instance (`createNeonAuth`), `app/api/auth/[...path]` handler route, client instance; env `NEON_AUTH_BASE_URL` + sensitive `NEON_AUTH_COOKIE_SECRET` on Vercel Production
+- [ ] Add the web deployment origin to Neon Auth trusted domains (Auth → Configuration → Domains) — required in production or sign-in fails with `Invalid origin`
+- [ ] Email/password sign-in and sign-up forms (`auth.signIn.email` / server actions), plus Google and Discord via `signIn.social` with `callbackURL` on the web origin
+- [ ] Protect app routes (middleware/proxy matcher, e.g. `/recipes`) with redirect to sign-in
+- [ ] Recipe Box on web (list, search, detail) reading/writing through the existing `POST /api/sync` on `platedapp.vercel.app` using the session JWT (`getSession`, 15-min token) — same household/recipes as mobile, no new backend
+- [ ] Create/edit/delete recipes as sync mutations matching the mobile payload (`ingredientsJson`/`instructionsJson` strings, `updatedAt` epoch ms, `deletedAt` tombstone)
+- [ ] Verify: `npm run build` passes; E2E sign-in (email + Google/Discord) and a recipe round-trip (create on web → visible after mobile sync) against production
+
 ---
 
 ## Milestone 6 — Performance & low-end device optimization
@@ -279,3 +289,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **3.2:** Implemented Family Household & Sync settings screen (`lib/features/sync/household_screen.dart`), 6-character alphanumeric invite code generator & sharing link utility (`household_manager.dart`), and outbox sync status monitoring wired into the profile header.
 - **3.3:** Implemented client-side Delta Sync Service (`lib/data/sync_service.dart`) for outbox mutation drainage, transactional settlement, delta insertion, and outbox purging, along with comprehensive unit tests (`test/sync_service_test.dart`).
 - **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.
+- **5.4:** Added planned Next.js web app (separate Vercel project, Neon Auth, shared `/api/sync` backend) to the roadmap; not started.

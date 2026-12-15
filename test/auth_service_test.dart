@@ -163,6 +163,84 @@ void main() {
     );
   });
 
+  test('signInWithIdToken posts the provider ID token', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/neondb/auth/sign-in/social');
+      final body = json.decode(request.body) as Map<String, dynamic>;
+      expect(body['provider'], 'google');
+      expect(body['idToken'], {'token': 'google-id-token'});
+      return http.Response(
+        json.encode({
+          'user': {'id': 'user-9', 'email': 'cook@gmail.com'},
+        }),
+        200,
+        headers: {'set-cookie': sessionCookie},
+      );
+    });
+
+    final user = await serviceWith(client)
+        .signInWithIdToken('google', 'google-id-token');
+    expect(user.id, 'user-9');
+    expect(user.email, 'cook@gmail.com');
+  });
+
+  test('getSocialAuthorizationUrl returns the provider URL', () async {
+    final client = MockClient((request) async {
+      final body = json.decode(request.body) as Map<String, dynamic>;
+      expect(body['provider'], 'discord');
+      expect(body['callbackURL'], 'plated://auth/callback');
+      return http.Response(
+        json.encode({'url': 'https://discord.com/oauth2/authorize?...'}),
+        200,
+      );
+    });
+
+    final url = await serviceWith(client).getSocialAuthorizationUrl('discord');
+    expect(url, startsWith('https://discord.com/'));
+  });
+
+  test('getSocialAuthorizationUrl surfaces server errors', () async {
+    final client = MockClient((request) async {
+      return http.Response(json.encode({'error': 'Invalid callbackURL'}), 403);
+    });
+
+    await expectLater(
+      serviceWith(client).getSocialAuthorizationUrl('discord'),
+      throwsA(
+        isA<AuthException>().having(
+          (e) => e.message,
+          'message',
+          contains('Invalid callbackURL'),
+        ),
+      ),
+    );
+  });
+
+  test('completeOAuthWithCookie loads the user and persists', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/neondb/auth/get-session');
+      expect(request.headers['cookie'], contains('session_token=abc'));
+      return http.Response(
+        json.encode({
+          'session': {'id': 'sess-1'},
+          'user': {'id': 'user-7', 'email': 'cook@discord.gg', 'name': 'Cook'},
+        }),
+        200,
+      );
+    });
+
+    final service = serviceWith(client);
+    final user = await service.completeOAuthWithCookie(
+      '__Secure-neon-auth.session_token=abc; HttpOnly; Path=/',
+    );
+
+    expect(user.email, 'cook@discord.gg');
+    expect(service.isSignedIn, isTrue);
+
+    final restored = serviceWith(client);
+    expect((await restored.restore())?.id, 'user-7');
+  });
+
   test('signIn surfaces the server error message', () async {
     final client = MockClient((request) async {
       return http.Response(

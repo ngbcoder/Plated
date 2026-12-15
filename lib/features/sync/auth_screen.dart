@@ -1,9 +1,11 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/app_motion.dart';
 import 'auth_service.dart';
+import 'google_auth.dart';
 
 /// Email/password sign-in and sign-up for Neon Auth (Managed Better Auth).
 class AuthScreen extends ConsumerStatefulWidget {
@@ -19,7 +21,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final TextEditingController _passwordController = TextEditingController();
   bool _isSignUp = false;
   bool _isSubmitting = false;
+  String? _socialProvider;
   String? _error;
+  String? _info;
+
+  bool get _busy => _isSubmitting || _socialProvider != null;
 
   @override
   void dispose() {
@@ -50,6 +56,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     setState(() {
       _isSubmitting = true;
       _error = null;
+      _info = null;
     });
     PlatedHaptics.checkboxToggle();
     try {
@@ -59,7 +66,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       } else {
         await notifier.signIn(email, password);
       }
-      if (mounted) Navigator.of(context).pop();
+      // Success closes this screen via the authUserProvider listener.
     } on AuthException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
@@ -69,8 +76,94 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _socialProvider = 'google';
+      _error = null;
+      _info = null;
+    });
+    PlatedHaptics.checkboxToggle();
+    try {
+      final idToken = await ref.read(googleIdTokenServiceProvider).getIdToken();
+      await ref
+          .read(authUserProvider.notifier)
+          .signInWithIdToken('google', idToken);
+      // Success closes this screen via the authUserProvider listener.
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Google sign-in failed. $e');
+    } finally {
+      if (mounted) setState(() => _socialProvider = null);
+    }
+  }
+
+  Future<void> _signInWithDiscord() async {
+    setState(() {
+      _socialProvider = 'discord';
+      _error = null;
+      _info = null;
+    });
+    PlatedHaptics.checkboxToggle();
+    try {
+      final url = await ref
+          .read(authUserProvider.notifier)
+          .socialAuthorizationUrl('discord');
+      final launched = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.inAppBrowserView,
+      );
+      if (!mounted) return;
+      setState(() {
+        _info = launched
+            ? 'Complete Discord sign-in in the browser — you will '
+                  'return to Plated automatically.'
+            : null;
+        _error = launched ? null : 'Could not open the Discord sign-in page.';
+      });
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Discord sign-in failed. $e');
+    } finally {
+      if (mounted) setState(() => _socialProvider = null);
+    }
+  }
+
+  Widget _socialButton({
+    required String label,
+    required String letter,
+    required bool busy,
+    required VoidCallback? onPressed,
+  }) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+      icon: busy
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : CircleAvatar(
+              radius: 10,
+              child: Text(letter, style: const TextStyle(fontSize: 11)),
+            ),
+      label: Text(label),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Close automatically once any sign-in method (email, Google, or the
+    // Discord deep-link callback) has populated the user.
+    ref.listen<AuthUser?>(authUserProvider, (previous, next) {
+      if (next != null && mounted) Navigator.of(context).pop();
+    });
+
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -148,7 +241,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: _isSubmitting ? null : _submit,
+                      onPressed: _busy ? null : _submit,
                       style: FilledButton.styleFrom(
                         shape: const StadiumBorder(),
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -162,14 +255,63 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           : Text(_isSignUp ? 'Create Account' : 'Sign In'),
                     ),
                   ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          'or continue with',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _socialButton(
+                          label: 'Google',
+                          letter: 'G',
+                          busy: _socialProvider == 'google',
+                          onPressed: _busy ? null : _signInWithGoogle,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _socialButton(
+                          label: 'Discord',
+                          letter: 'D',
+                          busy: _socialProvider == 'discord',
+                          onPressed: _busy ? null : _signInWithDiscord,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_info != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _info!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Center(
                     child: TextButton(
-                      onPressed: _isSubmitting
+                      onPressed: _busy
                           ? null
                           : () => setState(() {
                               _isSignUp = !_isSignUp;
                               _error = null;
+                              _info = null;
                             }),
                       child: Text(
                         _isSignUp

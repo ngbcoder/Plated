@@ -9,6 +9,7 @@ import '../../theme/app_motion.dart';
 import 'auth_screen.dart';
 import 'auth_service.dart';
 import 'household_manager.dart';
+import 'invite_link.dart';
 import 'sync_config.dart';
 import 'sync_onboarding_screen.dart';
 
@@ -80,6 +81,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final pendingOutboxStream = db.syncOutboxDao.watchPendingCount();
     final syncUrl = ref.watch(syncConfigProvider);
     final authUser = ref.watch(authUserProvider);
+    final pendingInviteCode = ref.watch(pendingInviteCodeProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Family Household & Sync')),
@@ -244,6 +246,27 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                   }
                 : null,
           ),
+
+          if (pendingInviteCode != null) ...[
+            const SizedBox(height: 24),
+            ListTile(
+              leading: const Icon(Icons.vpn_key_outlined),
+              title: Text('Invite code ready: $pendingInviteCode'),
+              subtitle: const Text(
+                'Received from an invite link and copied to your clipboard',
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              tileColor: scheme.surfaceContainerLowest,
+              trailing: IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: 'Dismiss',
+                onPressed: () =>
+                    ref.read(pendingInviteCodeProvider.notifier).clear(),
+              ),
+            ),
+          ],
 
           const SizedBox(height: 24),
 

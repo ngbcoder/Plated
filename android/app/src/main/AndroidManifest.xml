@@ -29,6 +29,30 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Household invite App Link: https://platedapp.vercel.app/join?code=XXXXXX
+                 Verified against /.well-known/assetlinks.json on that domain. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="platedapp.vercel.app" android:pathPrefix="/join"/>
+            </intent-filter>
+            <!-- Fallback deep link used by the /join landing page when the
+                 App Link is not (yet) verified on the device. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="plated" android:host="join"/>
+            </intent-filter>
+            <!-- OAuth browser-flow callback (Discord/Google): Neon Auth
+                 redirects here with the session cookie after sign-in. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="plated" android:host="auth"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

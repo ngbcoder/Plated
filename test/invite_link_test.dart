@@ -1,0 +1,76 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plated/features/sync/invite_link.dart';
+
+void main() {
+  group('extractInviteCode', () {
+    test('accepts the https App Link and normalizes to uppercase', () {
+      final uri = Uri.parse('https://platedapp.vercel.app/join?code=t7e2et');
+      expect(extractInviteCode(uri), 'T7E2ET');
+    });
+
+    test('accepts the plated://join fallback deep link', () {
+      final uri = Uri.parse('plated://join?code=AB12CD');
+      expect(extractInviteCode(uri), 'AB12CD');
+    });
+
+    test('rejects other hosts and paths', () {
+      expect(
+        extractInviteCode(Uri.parse('https://example.com/join?code=AB12CD')),
+        isNull,
+      );
+      expect(
+        extractInviteCode(
+          Uri.parse('https://platedapp.vercel.app/api/sync?code=AB12CD'),
+        ),
+        isNull,
+      );
+      expect(
+        extractInviteCode(Uri.parse('plated://recipes?code=AB12CD')),
+        isNull,
+      );
+    });
+
+    test('extracts the OAuth session cookie from plated://auth', () {
+      final uri = Uri(
+        scheme: 'plated',
+        host: 'auth',
+        path: '/callback',
+        queryParameters: {
+          'cookie': '__Secure-neon-auth.session_token=abc; HttpOnly',
+        },
+      );
+      expect(isOAuthCallback(uri), isTrue);
+      expect(
+        extractOAuthSessionCookie(uri),
+        '__Secure-neon-auth.session_token=abc; HttpOnly',
+      );
+      expect(
+        extractOAuthSessionCookie(Uri.parse('plated://auth/callback')),
+        isNull,
+      );
+      expect(
+        extractOAuthSessionCookie(Uri.parse('plated://join?code=AB12CD')),
+        isNull,
+      );
+    });
+
+    test('rejects missing, short, or non-alphanumeric codes', () {
+      expect(
+        extractInviteCode(Uri.parse('https://platedapp.vercel.app/join')),
+        isNull,
+      );
+      expect(
+        extractInviteCode(
+          Uri.parse('https://platedapp.vercel.app/join?code=AB1'),
+        ),
+        isNull,
+      );
+      expect(
+        extractInviteCode(
+          Uri.parse('https://platedapp.vercel.app/join?code=<script>'),
+        ),
+        isNull,
+      );
+    });
+  });
+}
