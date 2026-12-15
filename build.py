@@ -3,20 +3,22 @@
 Plated Build & Verification Script
 
 Fast, cross-platform Python script (Linux & Windows) for formatting,
-analyzing, running tests, and generating release binaries for Plated.
+analyzing, running tests, and generating release binaries for Plated with build caching.
 
 Usage:
-    python build.py [--codegen] [--clean] [--skip-tests] [--apk] [--appbundle]
+    python build.py [--codegen] [--clean] [--skip-tests] [--force-pub] [--apk] [--appbundle]
 """
 
 import argparse
 import os
+import hashlib
 import shutil
 import subprocess
 import sys
 import time
 
 IS_WIN = sys.platform == "win32"
+CACHE_DIR = ".build_cache"
 
 def print_step(title):
     print(f"\n==================================================")
@@ -55,17 +57,31 @@ def run_command(cmd, cwd=None):
         print(f"\n[ERROR] Unexpected error: {e}")
         return False
 
+def get_file_hash(filepath):
+    """Compute SHA-256 hash of a file."""
+    if not os.path.exists(filepath):
+        return ""
+    hasher = hashlib.sha256()
+    with open(filepath, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
 def main():
-    parser = argparse.ArgumentParser(description="Plated cross-platform build script")
+    parser = argparse.ArgumentParser(description="Plated cross-platform build script with caching")
     parser.add_argument("--codegen", action="store_true", help="Run 'build_runner' code generation")
     parser.add_argument("--clean", action="store_true", help="Run 'flutter clean' before building")
     parser.add_argument("--skip-tests", action="store_true", help="Skip running flutter test")
+    parser.add_argument("--force-pub", action="store_true", help="Force running 'flutter pub get'")
     parser.add_argument("--apk", action="store_true", help="Build release APK (flutter build apk)")
     parser.add_argument("--appbundle", action="store_true", help="Build release App Bundle (flutter build appbundle)")
     args = parser.parse_args()
 
     project_root = os.path.dirname(os.path.abspath(__file__))
     os.chdir(project_root)
+
+    if not os.path.exists(CACHE_DIR):
+        os.makedirs(CACHE_DIR)
 
     start_time = time.time()
 
@@ -74,11 +90,26 @@ def main():
         print_step("Step 1: Flutter Clean")
         if not run_command(["flutter", "clean"]):
             sys.exit(1)
+        if os.path.exists(CACHE_DIR):
+            shutil.rmtree(CACHE_DIR)
+            os.makedirs(CACHE_DIR)
 
-    # Step 2: Pub Get
-    print_step("Step 2: Fetching Dependencies (flutter pub get)")
-    if not run_command(["flutter", "pub", "get"]):
-        sys.exit(1)
+    # Step 2: Pub Get with Caching
+    pubspec_hash = get_file_hash("pubspec.yaml")
+    cache_pub_file = os.path.join(CACHE_DIR, "pubspec.hash")
+    cached_pub_hash = ""
+    if os.path.exists(cache_pub_file):
+        with open(cache_pub_file, "r") as f:
+            cached_pub_hash = f.read().strip()
+
+    if args.force_pub or pubspec_hash != cached_pub_hash:
+        print_step("Step 2: Fetching Dependencies (pubspec.yaml changed)")
+        if not run_command(["flutter", "pub", "get"]):
+            sys.exit(1)
+        with open(cache_pub_file, "w") as f:
+            f.write(pubspec_hash)
+    else:
+        print("\n[CACHE HIT] pubspec.yaml unchanged. Skipping 'flutter pub get'.")
 
     # Step 3: Code Generation (Optional via --codegen)
     if args.codegen:
@@ -114,7 +145,7 @@ def main():
             sys.exit(1)
 
     elapsed = time.time() - start_time
-    print_step(f"BUILD SUCCESSFUL in {elapsed:.1f}s!")
+    print_step(f"BUILD SUCCESSFUL (with caching) in {elapsed:.1f}s!")
 
 if __name__ == "__main__":
     main()
