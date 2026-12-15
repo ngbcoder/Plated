@@ -8,6 +8,7 @@ import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
 import '../importer/import_dialog.dart';
+import 'advanced_search_sheet.dart';
 import 'recipe_detail_screen.dart';
 import 'recipe_summary.dart';
 
@@ -22,7 +23,7 @@ class RecipeBoxScreen extends ConsumerStatefulWidget {
 
 class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
   final TextEditingController _searchController = TextEditingController();
-  RecipeFilter _filter = RecipeFilter.all;
+  AdvancedSearchCriteria _criteria = const AdvancedSearchCriteria();
 
   @override
   void dispose() {
@@ -42,6 +43,17 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
     const ends = [0xFFF87171, 0xFF86EFAC, 0xFFFDE047, 0xFFF6AD55, 0xFF63B3ED];
     final list = secondary ? ends : starts;
     return list[hash % list.length];
+  }
+
+  Future<void> _openAdvancedSearch(List<CookbookSummary> cookbooks) async {
+    final result = await showAdvancedSearchSheet(
+      context: context,
+      currentCriteria: _criteria,
+      cookbooks: cookbooks,
+    );
+    if (result != null) {
+      setState(() => _criteria = result);
+    }
   }
 
   @override
@@ -92,11 +104,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
         .take(3)
         .toList();
 
-    final visible = filterRecipes(
-      summaries,
-      query: _searchController.text,
-      filter: _filter,
-    );
+    final visible = filterRecipes(summaries, criteria: _criteria);
 
     return Scaffold(
       body: CustomScrollView(
@@ -105,8 +113,11 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
           if (recipesList.isEmpty)
             SliverToBoxAdapter(child: _welcomeEmptyState(context))
           else ...[
-            SliverToBoxAdapter(child: _searchRow(context)),
+            SliverToBoxAdapter(child: _searchRow(context, cookbookSummaries)),
             SliverToBoxAdapter(child: _chips(context)),
+            if (_criteria.selectedCookbook != null &&
+                _criteria.selectedCookbook!.isNotEmpty)
+              SliverToBoxAdapter(child: _activeCookbookBanner(context)),
             if (cookbookSummaries.isNotEmpty) ...[
               SliverToBoxAdapter(
                 child: _sectionHead(
@@ -192,7 +203,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
     );
   }
 
-  Widget _searchRow(BuildContext context) {
+  Widget _searchRow(BuildContext context, List<CookbookSummary> cookbooks) {
     final scheme = Theme.of(context).colorScheme;
     final pillBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(23),
@@ -205,7 +216,9 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
           Expanded(
             child: TextField(
               controller: _searchController,
-              onChanged: (_) => setState(() {}),
+              onChanged: (val) {
+                setState(() => _criteria = _criteria.copyWith(query: val));
+              },
               decoration: InputDecoration(
                 hintText: 'Search recipes, ingredients\u2026',
                 prefixIcon: const Icon(Icons.search),
@@ -221,11 +234,33 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          IconButton.filledTonal(
-            onPressed: () {},
-            icon: const Icon(Icons.tune),
+          Badge(
+            isLabelVisible: _criteria.hasActiveFilters,
+            child: IconButton.filledTonal(
+              onPressed: () => _openAdvancedSearch(cookbooks),
+              icon: const Icon(Icons.tune),
+              tooltip: 'Advanced Filters',
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _activeCookbookBanner(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Chip(
+        label: Text('Cookbook: ${_criteria.selectedCookbook}'),
+        deleteIcon: const Icon(Icons.close, size: 16),
+        onDeleted: () {
+          setState(() => _criteria = _criteria.copyWith(clearCookbook: true));
+          PlatedHaptics.checkboxToggle();
+        },
+        backgroundColor: scheme.secondaryContainer,
+        labelStyle: TextStyle(color: scheme.onSecondaryContainer),
       ),
     );
   }
@@ -249,9 +284,11 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
                 avatar: filter == RecipeFilter.favorites
                     ? const Icon(Icons.favorite, size: 14)
                     : null,
-                selected: _filter == filter,
+                selected: _criteria.chipFilter == filter,
                 onSelected: (_) {
-                  setState(() => _filter = filter);
+                  setState(
+                    () => _criteria = _criteria.copyWith(chipFilter: filter),
+                  );
                   PlatedHaptics.checkboxToggle();
                 },
               ),
@@ -300,45 +337,69 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
         separatorBuilder: (context, index) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           final cookbook = cookbooks[index];
-          return Container(
-            width: 104,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 56,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(cookbook.gradientStart),
-                        Color(cookbook.gradientEnd),
-                      ],
+          final isSelected =
+              _criteria.selectedCookbook?.toLowerCase() ==
+              cookbook.name.toLowerCase();
+
+          return InkWell(
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  _criteria = _criteria.copyWith(clearCookbook: true);
+                } else {
+                  _criteria = _criteria.copyWith(
+                    selectedCookbook: cookbook.name,
+                  );
+                }
+              });
+              PlatedHaptics.checkboxToggle();
+            },
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              width: 104,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? scheme.primaryContainer
+                    : scheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isSelected ? scheme.primary : scheme.outlineVariant,
+                  width: isSelected ? 2 : 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 56,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(cookbook.gradientStart),
+                          Color(cookbook.gradientEnd),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  cookbook.name,
-                  style: theme.textTheme.titleSmall?.copyWith(fontSize: 13),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '${cookbook.recipeCount} recipe${cookbook.recipeCount == 1 ? '' : 's'}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                  const SizedBox(height: 9),
+                  Text(
+                    cookbook.name,
+                    style: theme.textTheme.titleSmall?.copyWith(fontSize: 13),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
+                  Text(
+                    '${cookbook.recipeCount} recipe${cookbook.recipeCount == 1 ? '' : 's'}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },

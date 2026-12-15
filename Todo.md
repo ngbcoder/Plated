@@ -86,9 +86,9 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ### 1.5 Recipe Box
 - [x] Recipe Box main-screen HTML mockup (`mainscreen.html`, static, no logo asset)
 - [x] Recipe list with hero cards (screen renders search, chips, cookbook strip, featured carousel, cards; starts empty until data is imported/added)
-- [ ] Cookbook organization
-- [ ] Hierarchical categories + freeform tags
-- [ ] Multi-rule advanced search (ingredients, time, rating, cookbook, pantry stock)
+- [x] Cookbook organization
+- [x] Hierarchical categories + freeform tags
+- [x] Multi-rule advanced search (ingredients, time, rating, cookbook, pantry stock)
 - [x] Local recipe detail rendering
 - [x] Dynamic recipe scaling (fractions, serving counts, unit conversion)
 

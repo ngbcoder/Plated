@@ -51,21 +51,95 @@ class CookbookSummary {
   final int gradientEnd;
 }
 
-/// Applies a text query (title/cookbook, case-insensitive) and a filter
-/// chip to [recipes], preserving order.
+/// Multi-rule filter criteria for advanced search.
+class AdvancedSearchCriteria {
+  final String query;
+  final RecipeFilter chipFilter;
+  final String? selectedCookbook;
+  final int? maxTimeMinutes;
+  final double? minRating;
+  final bool pantryMatchOnly;
+
+  const AdvancedSearchCriteria({
+    this.query = '',
+    this.chipFilter = RecipeFilter.all,
+    this.selectedCookbook,
+    this.maxTimeMinutes,
+    this.minRating,
+    this.pantryMatchOnly = false,
+  });
+
+  bool get hasActiveFilters =>
+      query.isNotEmpty ||
+      chipFilter != RecipeFilter.all ||
+      (selectedCookbook != null && selectedCookbook!.isNotEmpty) ||
+      maxTimeMinutes != null ||
+      minRating != null ||
+      pantryMatchOnly;
+
+  AdvancedSearchCriteria copyWith({
+    String? query,
+    RecipeFilter? chipFilter,
+    String? selectedCookbook,
+    int? maxTimeMinutes,
+    double? minRating,
+    bool? pantryMatchOnly,
+    bool clearCookbook = false,
+    bool clearMaxTime = false,
+    bool clearMinRating = false,
+  }) {
+    return AdvancedSearchCriteria(
+      query: query ?? this.query,
+      chipFilter: chipFilter ?? this.chipFilter,
+      selectedCookbook: clearCookbook
+          ? null
+          : (selectedCookbook ?? this.selectedCookbook),
+      maxTimeMinutes: clearMaxTime
+          ? null
+          : (maxTimeMinutes ?? this.maxTimeMinutes),
+      minRating: clearMinRating ? null : (minRating ?? this.minRating),
+      pantryMatchOnly: pantryMatchOnly ?? this.pantryMatchOnly,
+    );
+  }
+}
+
+/// Applies a multi-rule search criteria to [recipes], preserving order.
 List<RecipeSummary> filterRecipes(
   Iterable<RecipeSummary> recipes, {
   String query = '',
   RecipeFilter filter = RecipeFilter.all,
+  AdvancedSearchCriteria? criteria,
 }) {
-  final q = query.trim().toLowerCase();
+  final c =
+      criteria ?? AdvancedSearchCriteria(query: query, chipFilter: filter);
+  final q = c.query.trim().toLowerCase();
+
   return recipes.where((recipe) {
     if (q.isNotEmpty &&
         !recipe.title.toLowerCase().contains(q) &&
         !recipe.cookbook.toLowerCase().contains(q)) {
       return false;
     }
-    return switch (filter) {
+
+    if (c.selectedCookbook != null &&
+        c.selectedCookbook!.isNotEmpty &&
+        recipe.cookbook.toLowerCase() != c.selectedCookbook!.toLowerCase()) {
+      return false;
+    }
+
+    if (c.maxTimeMinutes != null && recipe.totalMinutes > c.maxTimeMinutes!) {
+      return false;
+    }
+
+    if (c.minRating != null && recipe.rating < c.minRating!) {
+      return false;
+    }
+
+    if (c.pantryMatchOnly && !recipe.isInPantry) {
+      return false;
+    }
+
+    return switch (c.chipFilter) {
       RecipeFilter.all => true,
       RecipeFilter.favorites => recipe.isFavorite,
       RecipeFilter.under30Min => recipe.totalMinutes <= 30,
@@ -74,14 +148,6 @@ List<RecipeSummary> filterRecipes(
   }).toList();
 }
 
-/// The catalog starts empty on a fresh install; recipes arrive via
-/// Paprika import (M1.8), the web clipper (M1.7), or manual entry.
-/// These consts are the initial value the screen renders until the
-/// local database is wired in.
 const List<RecipeSummary> initialRecipes = [];
-
-/// Featured ("Tonight's pick") carousel entries, once promoted.
 const List<RecipeSummary> initialFeatured = [];
-
-/// Cookbook strip entries, once cookbooks exist.
 const List<CookbookSummary> initialCookbooks = [];
