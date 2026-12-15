@@ -64,7 +64,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] `sync_outbox` table (mutation queue, typed entity enum)
 - [x] Database class (`AppDatabase` with injectable executor + `defaults()`)
 - [x] DAOs + stream queries for every table, including soft-delete helpers
-- [ ] Migration strategy from version 1 (deferred until schema changes after v1)
+- [x] Migration strategy from version 1 (explicit `MigrationStrategy` in `AppDatabase`: `onCreate` creates all tables, documented data-preserving `onUpgrade` hook for the first post-v1 schema change, `beforeOpen` enables foreign keys)
 
 ### 1.3 M3 Expressive theme layer
 - [x] HTML color-palette reference file (`palette.html`, static M3 Expressive spec sheet)
@@ -93,10 +93,10 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Dynamic recipe scaling (fractions, serving counts, unit conversion)
 
 ### 1.6 Fuzzy duplicate resolution
-- [ ] Title normalization + Levenshtein distance
-- [ ] Canonical ingredient set + Jaccard similarity
-- [ ] 80% threshold flagging
-- [ ] Non-destructive merge review UI
+- [x] Title normalization + Levenshtein distance (`FuzzyDuplicates` in `lib/features/recipe_box/fuzzy_duplicates.dart`)
+- [x] Canonical ingredient set + Jaccard similarity (quantity/unit/descriptor stripping via `RecipeScaler`, accent folding, singularization)
+- [x] 80% threshold flagging (combined score: 60% title + 40% ingredients; identical normalized titles score 1.0)
+- [x] Non-destructive merge review UI (`DuplicateReviewScreen` from the Recipe Box header badge; keeper absorbs missing fields, duplicate is soft-deleted with a sync tombstone, "Keep both" dismissals persist)
 
 ### 1.7 Web clipper (Schema.org / JSON-LD)
 - [x] Headless WebView extraction script
@@ -202,6 +202,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Four slots (Breakfast, Lunch, Dinner, Snacks)
 - [ ] Pantry-aware one-tap grocery compilation
 - [ ] `.ics` feed endpoint (`/api/calendar/:householdId.ics`)
+- [ ] Google Calender integration (`google_calendar_api`)
 
 ---
 
@@ -291,3 +292,5 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.
 - **5.4:** Added planned Next.js web app (separate Vercel project, Neon Auth, shared `/api/sync` backend) to the roadmap; not started.
 - **3.2:** Implemented server-side household invites and membership authorization (`POST /api/household/invite` + `/api/household/join`, Neon `household_invites`/`household_members`, hashed single-use 48h codes, membership enforced in `/api/sync`); app mints codes from the server, redeems codes from the join field or an invite link, persists the joined household, and full-syncs from `lastSyncAt: 0`.
+- **1.2:** Defined the v1 migration strategy in `AppDatabase` (`onCreate` + documented `onUpgrade` hook + `PRAGMA foreign_keys = ON` in `beforeOpen`); concrete steps land with the first post-v1 schema change.
+- **1.6:** Implemented fuzzy duplicate detection (accent-folded normalized titles + Levenshtein, canonical ingredient sets + Jaccard, 80% combined threshold) with a non-destructive merge review screen; merges soft-delete the duplicate and enqueue sync mutations. **Milestone 1 complete.**

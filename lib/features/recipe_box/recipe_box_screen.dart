@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
@@ -10,6 +11,8 @@ import '../../theme/app_shape.dart';
 import '../importer/import_dialog.dart';
 import '../sync/household_screen.dart';
 import 'advanced_search_sheet.dart';
+import 'duplicate_review_screen.dart';
+import 'fuzzy_duplicates.dart';
 import 'recipe_detail_screen.dart';
 import 'recipe_summary.dart';
 
@@ -25,6 +28,42 @@ class RecipeBoxScreen extends ConsumerStatefulWidget {
 class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
   final TextEditingController _searchController = TextEditingController();
   AdvancedSearchCriteria _criteria = const AdvancedSearchCriteria();
+  Set<String> _dismissedDuplicatePairs = {};
+
+  static const String _dismissedPairsKey = 'plated_dismissed_duplicate_pairs';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDismissedPairs();
+  }
+
+  Future<void> _loadDismissedPairs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_dismissedPairsKey);
+    if (saved != null && mounted) {
+      setState(() => _dismissedDuplicatePairs = saved.toSet());
+    }
+  }
+
+  Future<void> _saveDismissedPairs(Set<String> pairs) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_dismissedPairsKey, pairs.toList());
+  }
+
+  Future<void> _openDuplicateReview() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => DuplicateReviewScreen(
+          dismissedPairs: _dismissedDuplicatePairs,
+          onDismissedChanged: (pairs) {
+            _saveDismissedPairs(pairs);
+            if (mounted) setState(() => _dismissedDuplicatePairs = pairs);
+          },
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -105,12 +144,16 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
         .take(3)
         .toList();
 
+    final duplicateCount = FuzzyDuplicates.findProbableDuplicatePairs(
+      recipesList.map(RecipeDuplicateCandidate.fromRecipe),
+    ).where((p) => !_dismissedDuplicatePairs.contains(p.key)).length;
+
     final visible = filterRecipes(summaries, criteria: _criteria);
 
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(child: _header(context)),
+          SliverToBoxAdapter(child: _header(context, duplicateCount)),
           if (recipesList.isEmpty)
             SliverToBoxAdapter(child: _welcomeEmptyState(context))
           else ...[
@@ -160,7 +203,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
     );
   }
 
-  Widget _header(BuildContext context) {
+  Widget _header(BuildContext context, int duplicateCount) {
     final theme = Theme.of(context);
     final topPadding = MediaQuery.of(context).padding.top;
     return Padding(
@@ -190,6 +233,16 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
               ],
             ),
           ),
+          Badge(
+            isLabelVisible: duplicateCount > 0,
+            label: Text('$duplicateCount'),
+            child: IconButton.filledTonal(
+              onPressed: _openDuplicateReview,
+              icon: const Icon(Icons.copy_all_outlined),
+              tooltip: 'Possible duplicates',
+            ),
+          ),
+          const SizedBox(width: 8),
           InkWell(
             onTap: () {
               Navigator.of(context).push(
