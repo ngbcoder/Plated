@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for Vercel sync in release builds (debug/profile manifests
+         already declare this, but main does not unless added here). Without
+         it, Android blocks DNS lookups: "Failed host lookup ... errno = 7". -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Plated"
         android:name="${applicationName}"

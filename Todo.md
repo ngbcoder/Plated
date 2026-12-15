@@ -165,7 +165,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ### 3.2 Household model
 - [x] Redis key layout (`household:{id}:meta`, `:members`, `:recipes`, `:grocery`, `:pantry`, `:meal_plans`)
 - [x] 6-char invite code generation + hash + 48h TTL
-- [x] Android App Link (`https://plated.app/join?code=XXXXXX`)
+- [x] Android App Link (`https://platedapp.vercel.app/join?code=XXXXXX`)
 - [ ] Invite redemption + `SISMEMBER` authorization
 - [ ] Full sync on join (`lastSyncAt: 0`)
 

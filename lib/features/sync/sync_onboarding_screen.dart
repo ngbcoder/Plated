@@ -57,11 +57,16 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
           )
           .timeout(const Duration(seconds: 5));
 
-      if (response.statusCode == 200 ||
-          response.statusCode == 400 ||
-          response.statusCode == 401) {
+      if (response.statusCode == 200 || response.statusCode == 400) {
         setState(() {
           _testResult = 'Connection successful! Server reached.';
+        });
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        // Our edge API rejects the placeholder test token (401/403) —
+        // that still proves the server was reached.
+        setState(() {
+          _testResult =
+              'Connection successful! Server reached (test token rejected).';
         });
       } else {
         setState(() {
@@ -69,8 +74,23 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
         });
       }
     } catch (e) {
+      final host = Uri.tryParse(targetUrl)?.host ?? targetUrl;
+      final detail = e.toString();
+      final String message;
+      if (detail.contains('Failed host lookup') ||
+          detail.contains('SocketException')) {
+        message =
+            'Could not reach $host (DNS lookup failed). Check this '
+            'device\'s internet connection, then try again.';
+      } else if (detail.contains('TimeoutException')) {
+        message =
+            'Could not reach $host — request timed out. Check the '
+            'domain and your connection.';
+      } else {
+        message = 'Could not reach server: $e';
+      }
       setState(() {
-        _testResult = 'Could not reach server: $e';
+        _testResult = message;
       });
     } finally {
       setState(() {

@@ -7,7 +7,7 @@ final syncConfigProvider = NotifierProvider<SyncConfigNotifier, String>(() {
 
 class SyncConfigNotifier extends Notifier<String> {
   static const String _key = 'plated_vercel_sync_url';
-  static const String defaultUrl = 'https://plated.app/api/sync';
+  static const String defaultUrl = 'https://platedapp.vercel.app/api/sync';
 
   @override
   String build() {

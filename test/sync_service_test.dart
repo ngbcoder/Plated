@@ -75,7 +75,7 @@ void main() {
       });
 
       syncService = SyncService(db: db, httpClient: mockClient);
-      syncService.apiUrl = 'https://plated.app/api/sync';
+      syncService.apiUrl = 'https://platedapp.vercel.app/api/sync';
 
       // 3. Perform sync
       await syncService.performSync(

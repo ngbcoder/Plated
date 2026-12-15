@@ -377,7 +377,7 @@ Plated syncs local Drift state changes with Upstash Redis through a delta sync r
 
 ## **Household Invite & Family Sharing Flow**
 
-* **Invite Generation (`POST /api/household/invite`):** An authorized member requests an invite code. The server generates a cryptographically secure 6-character alphanumeric token, hashes it, and writes `invite:{token} -> householdId` with a 48-hour TTL. An Android App Link is returned (`https://plated.app/join?code=XXXXXX`).  
+* **Invite Generation (`POST /api/household/invite`):** An authorized member requests an invite code. The server generates a cryptographically secure 6-character alphanumeric token, hashes it, and writes `invite:{token} -> householdId` with a 48-hour TTL. An Android App Link is returned (`https://platedapp.vercel.app/join?code=XXXXXX`).  
 * **Invite Redemption (`POST /api/household/join`):** The joining member authenticates on their device and inputs the code or opens the App Link. The server resolves the token, appends the user's `userId` to `household:{householdId}:members`, and responds with the new `householdId`. The client initializes an immediate full synchronization pass (`lastSyncAt: 0`) to clone all household assets into local storage.
 
 # **6\. Phased Implementation Roadmap & Public Launch Readiness**

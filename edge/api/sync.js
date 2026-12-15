@@ -44,7 +44,7 @@ module.exports = async function handler(req, res) {
       if (process.env.NODE_ENV !== 'production' && token === 'dev-secret-token') {
         userId = 'dev-user';
       } else {
-        return res.status(403).json({ error: 'Invalid or expired JWT token', details: String(authErr) });
+        return res.status(401).json({ error: 'Invalid or expired JWT token', details: String(authErr) });
       }
     }
 

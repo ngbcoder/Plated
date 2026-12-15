@@ -12,6 +12,6 @@ class HouseholdManager {
 
   /// Formats the universal Android App Link for household invitations.
   static String formatInviteLink(String code) {
-    return 'https://plated.app/join?code=$code';
+    return 'https://platedapp.vercel.app/join?code=$code';
   }
 }
