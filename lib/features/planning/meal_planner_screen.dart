@@ -8,6 +8,7 @@ import '../../data/app_database.dart';
 import '../../data/database_provider.dart';
 import '../../data/tables.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_shape.dart';
 import 'grocery_service.dart';
 import 'meal_planner_service.dart';
 
@@ -35,9 +36,9 @@ IconData _slotIcon(SlotType slot) => switch (slot) {
   SlotType.snack => Icons.cookie_outlined,
 };
 
-/// Weekly/monthly meal planner: four slots per day, recipes assignable
-/// by drag-and-drop from the tray, tap-to-pick, or custom titles.
-/// Compiles a pantry-aware grocery list for the visible week.
+/// Weekly/monthly meal planner: four slots per day in a day-by-day
+/// list (week) or calendar grid (month), assigned tap-to-pick or as
+/// custom titles. Compiles a pantry-aware grocery list for the week.
 class MealPlannerScreen extends ConsumerStatefulWidget {
   const MealPlannerScreen({super.key});
 
@@ -386,7 +387,7 @@ class _MealPlannerScreenState extends ConsumerState<MealPlannerScreen> {
               Expanded(
                 child: _monthView
                     ? _monthGrid(theme, scheme, byDateCount)
-                    : _weekGrid(theme, scheme, byKey, recipesById),
+                    : _weekList(theme, scheme, byKey, recipesById),
               ),
               const Divider(height: 1),
               Padding(
@@ -409,7 +410,6 @@ class _MealPlannerScreenState extends ConsumerState<MealPlannerScreen> {
                   ],
                 ),
               ),
-              _recipeTray(theme, scheme, recipes),
             ],
           );
         },
@@ -417,58 +417,7 @@ class _MealPlannerScreenState extends ConsumerState<MealPlannerScreen> {
     );
   }
 
-  Widget _recipeTray(
-    ThemeData theme,
-    ColorScheme scheme,
-    List<Recipe> recipes,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            recipes.isEmpty
-                ? 'Import recipes to drag them into the planner.'
-                : 'Drag recipes into slots — or tap a slot to pick.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final recipe in recipes)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: LongPressDraggable<String>(
-                      data: recipe.id,
-                      feedback: Material(
-                        color: Colors.transparent,
-                        child: Chip(label: Text(recipe.title)),
-                      ),
-                      childWhenDragging: Opacity(
-                        opacity: 0.4,
-                        child: Chip(label: Text(recipe.title)),
-                      ),
-                      child: Chip(
-                        avatar: const Icon(Icons.restaurant_menu, size: 16),
-                        label: Text(recipe.title),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _weekGrid(
+  Widget _weekList(
     ThemeData theme,
     ColorScheme scheme,
     Map<String, MealPlan> byKey,
@@ -476,159 +425,156 @@ class _MealPlannerScreenState extends ConsumerState<MealPlannerScreen> {
   ) {
     final days = [for (var i = 0; i < 7; i++) _addDays(_weekStart, i)];
     final today = _dayOnly(DateTime.now());
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      itemCount: days.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final day = days[index];
+        return _dayCard(
+          theme,
+          scheme,
+          day,
+          _sameDay(day, today),
+          byKey,
+          recipesById,
+        );
+      },
+    );
+  }
+
+  Widget _dayCard(
+    ThemeData theme,
+    ColorScheme scheme,
+    DateTime day,
+    bool isToday,
+    Map<String, MealPlan> byKey,
+    Map<String, Recipe> recipesById,
+  ) {
+    final dateKey = _dateKeyFormat.format(day);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: PlatedShapes.cardBorderRadius,
+        border: Border.all(
+          color: isToday ? scheme.primary : scheme.outlineVariant,
+          width: isToday ? 1.5 : 1,
+        ),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const SizedBox(width: 52),
-              for (final day in days)
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        DateFormat.E().format(day),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Container(
-                        width: 28,
-                        height: 28,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _sameDay(day, today)
-                              ? scheme.primary
-                              : Colors.transparent,
-                        ),
-                        child: Text(
-                          '${day.day}',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: _sameDay(day, today)
-                                ? scheme.onPrimary
-                                : scheme.onSurface,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
+              Text(
+                DateFormat.EEEE().format(day),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                DateFormat.MMMd().format(day),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const Spacer(),
+              if (isToday)
+                Chip(
+                  label: const Text('Today'),
+                  labelStyle: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w700,
                   ),
+                  backgroundColor: scheme.primaryContainer,
+                  side: BorderSide.none,
+                  visualDensity: VisualDensity.compact,
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          for (final slot in SlotType.values)
-            Row(
-              children: [
-                SizedBox(
-                  width: 52,
-                  child: Text(
-                    _slotLabel(slot),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                for (final day in days)
-                  Expanded(
-                    child: _slotCell(
-                      day,
-                      slot,
-                      byKey['${_dateKeyFormat.format(day)}|${slot.name}'],
-                      recipesById,
-                      theme,
-                      scheme,
-                    ),
-                  ),
-              ],
+          const SizedBox(height: 4),
+          for (var i = 0; i < SlotType.values.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: scheme.outlineVariant),
+            _slotRow(
+              theme,
+              scheme,
+              day,
+              SlotType.values[i],
+              byKey['$dateKey|${SlotType.values[i].name}'],
+              recipesById,
             ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _slotCell(
+  Widget _slotRow(
+    ThemeData theme,
+    ColorScheme scheme,
     DateTime date,
     SlotType slot,
     MealPlan? plan,
     Map<String, Recipe> recipesById,
-    ThemeData theme,
-    ColorScheme scheme,
   ) {
     final title = plan == null
         ? null
         : (plan.customTitle ?? recipesById[plan.recipeId]?.title ?? 'Meal');
-    return DragTarget<String>(
-      onAcceptWithDetails: (details) =>
-          _assign(date, slot, recipeId: details.data),
-      builder: (context, candidate, rejected) {
-        final active = candidate.isNotEmpty;
-        return Container(
-          height: 62,
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: active
-                ? scheme.primaryContainer
-                : scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: active ? scheme.primary : scheme.outlineVariant,
-            ),
-          ),
-          child: plan == null
-              ? InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _pickForSlot(date, slot, null),
-                  child: Center(
-                    child: Icon(
-                      Icons.add,
-                      size: 18,
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _pickForSlot(date, slot, plan),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        child: Row(
+          children: [
+            Icon(_slotIcon(slot), size: 20, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _slotLabel(slot).toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
                     ),
                   ),
-                )
-              : InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _pickForSlot(date, slot, plan),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 6, 2, 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.bottomRight,
-                          child: IconButton(
-                            visualDensity: VisualDensity.compact,
-                            constraints: const BoxConstraints(
-                              minWidth: 24,
-                              minHeight: 24,
-                            ),
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(Icons.close, size: 14),
-                            tooltip: 'Remove from plan',
-                            onPressed: () => _remove(plan),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 2),
+                  Text(
+                    title ?? 'Nothing planned',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: plan == null
+                          ? scheme.onSurfaceVariant
+                          : scheme.onSurface,
+                      fontWeight: plan == null
+                          ? FontWeight.normal
+                          : FontWeight.w600,
                     ),
                   ),
-                ),
-        );
-      },
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (plan == null)
+              Icon(Icons.add, size: 20, color: scheme.onSurfaceVariant)
+            else
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.close, size: 18),
+                tooltip: 'Remove from plan',
+                onPressed: () => _remove(plan),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
