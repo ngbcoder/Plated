@@ -52,6 +52,20 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="plated" android:host="join"/>
             </intent-filter>
+            <!-- Share target: receive recipe links/text and photos from
+                 other apps' share sheets (web clipper / OCR import). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+                <data android:mimeType="text/html"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
             <!-- OAuth browser-flow callback (Discord/Google): Neon Auth
                  redirects here with the session cookie after sign-in. -->
             <intent-filter>

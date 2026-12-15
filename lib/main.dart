@@ -5,7 +5,9 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
+import 'features/importer/import_dialog.dart';
 import 'features/sync/auth_service.dart';
 import 'features/sync/invite_link.dart';
 import 'features/sync/sync_onboarding_screen.dart';
@@ -31,9 +33,11 @@ class App extends ConsumerWidget {
   }
 }
 
-/// Watches for household invite links (App Link / `plated://join`) and
-/// surfaces the invite code: stores it in [pendingInviteCodeProvider],
-/// copies it to the clipboard, and tells the user.
+/// Watches for household invite links (App Link / `plated://join`),
+/// OAuth callbacks, and incoming shares (system share sheet targeting
+/// Plated): stores invite codes in [pendingInviteCodeProvider], copies
+/// them to the clipboard, completes browser sign-in, and offers shared
+/// recipe links to the import sheet.
 class InviteLinkGate extends ConsumerStatefulWidget {
   const InviteLinkGate({super.key, required this.child});
 
@@ -46,6 +50,7 @@ class InviteLinkGate extends ConsumerStatefulWidget {
 class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _subscription;
+  StreamSubscription<List<SharedMediaFile>>? _shareSubscription;
 
   @override
   void initState() {
@@ -55,12 +60,87 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
       _handleLink,
       onError: (_) {},
     );
+    _initShareIntents();
   }
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _shareSubscription?.cancel();
     super.dispose();
+  }
+
+  Future<void> _initShareIntents() async {
+    try {
+      final initial = await ReceiveSharingIntent.instance.getInitialMedia();
+      if (initial.isNotEmpty) {
+        await _handleSharedFiles(initial);
+        await ReceiveSharingIntent.instance.reset();
+      }
+    } catch (_) {
+      // No share intent (normal launch) or plugin unavailable.
+    }
+    _shareSubscription = ReceiveSharingIntent.instance.getMediaStream().listen((
+      files,
+    ) {
+      _handleSharedFiles(files);
+      ReceiveSharingIntent.instance.reset();
+    }, onError: (_) {});
+  }
+
+  Future<void> _handleSharedFiles(List<SharedMediaFile> files) async {
+    if (!mounted || files.isEmpty) return;
+    for (final file in files) {
+      if (file.type == SharedMediaType.text ||
+          file.type == SharedMediaType.url) {
+        final url = extractFirstUrl(file.path);
+        if (url != null) {
+          await _showSharedUrlDialog(url);
+          return;
+        }
+        await _showDialog(
+          'Shared text',
+          file.path.length > 300
+              ? '${file.path.substring(0, 300)}…'
+              : file.path,
+        );
+        return;
+      }
+      if (file.type == SharedMediaType.image ||
+          file.type == SharedMediaType.file) {
+        await _showDialog(
+          'Image received',
+          'Recipe photo import (on-device OCR) arrives in a later '
+              'update — this image has not been saved.',
+        );
+        return;
+      }
+    }
+  }
+
+  Future<void> _showSharedUrlDialog(String url) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Import recipe from shared link?'),
+        content: Text(url, style: Theme.of(dialogContext).textTheme.bodySmall),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Not now'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(dialogContext).pop();
+              await Clipboard.setData(ClipboardData(text: url));
+              if (mounted) showRecipeImportSheet(context);
+            },
+            child: const Text('Open import'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showDialog(String title, String message) async {

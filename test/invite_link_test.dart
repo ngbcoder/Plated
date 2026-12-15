@@ -54,6 +54,18 @@ void main() {
       );
     });
 
+    test('extractFirstUrl pulls links out of shared prose', () {
+      expect(
+        extractFirstUrl('try this https://example.com/r?a=1 please'),
+        'https://example.com/r?a=1',
+      );
+      expect(
+        extractFirstUrl('look: (https://example.com/x).'),
+        'https://example.com/x',
+      );
+      expect(extractFirstUrl('no link here'), isNull);
+    });
+
     test('rejects missing, short, or non-alphanumeric codes', () {
       expect(
         extractInviteCode(Uri.parse('https://platedapp.vercel.app/join')),

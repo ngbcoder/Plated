@@ -17,6 +17,19 @@ class PendingInviteCodeNotifier extends Notifier<String?> {
   void clear() => state = null;
 }
 
+/// Extracts the first http(s) URL from shared [text] (share-sheet
+/// payloads often wrap the link in extra prose), trimming trailing
+/// punctuation that is rarely part of the URL.
+String? extractFirstUrl(String text) {
+  final match = RegExp(r'https?://[^\s<>"]+').firstMatch(text);
+  if (match == null) return null;
+  var url = match.group(0)!;
+  while (url.isNotEmpty && '),.!?;:'.contains(url[url.length - 1])) {
+    url = url.substring(0, url.length - 1);
+  }
+  return url.isEmpty ? null : url;
+}
+
 /// Whether [uri] is the OAuth browser-flow callback (`plated://auth/…`)
 /// that Neon Auth redirects to after Discord/Google sign-in.
 bool isOAuthCallback(Uri uri) => uri.scheme == 'plated' && uri.host == 'auth';
