@@ -1,21 +1,26 @@
 // ignore_for_file: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
+import '../importer/import_dialog.dart';
+import 'recipe_detail_screen.dart';
 import 'recipe_summary.dart';
 
 /// Recipe Box destination: searchable catalog with cookbook strip,
-/// featured carousel, and recipe list. Starts empty on a fresh install;
-/// populated by imports and manual entry.
-class RecipeBoxScreen extends StatefulWidget {
+/// featured carousel, and recipe list. Populated from SQLite database.
+class RecipeBoxScreen extends ConsumerStatefulWidget {
   const RecipeBoxScreen({super.key});
 
   @override
-  State<RecipeBoxScreen> createState() => _RecipeBoxScreenState();
+  ConsumerState<RecipeBoxScreen> createState() => _RecipeBoxScreenState();
 }
 
-class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
+class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
   final TextEditingController _searchController = TextEditingController();
   RecipeFilter _filter = RecipeFilter.all;
 
@@ -25,33 +30,102 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
     super.dispose();
   }
 
+  int _colorForHash(String text, bool secondary) {
+    final hash = (text.hashCode.abs() + (secondary ? 3 : 0));
+    const starts = [
+      0xFFE05A47, // Warm Tomato
+      0xFF4A7C59, // Sage Herb
+      0xFFE89D25, // Saffron Gold
+      0xFFC05621, // Burnt Orange
+      0xFF2B6CB0, // Deep Blue
+    ];
+    const ends = [0xFFF87171, 0xFF86EFAC, 0xFFFDE047, 0xFFF6AD55, 0xFF63B3ED];
+    final list = secondary ? ends : starts;
+    return list[hash % list.length];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final recipesAsync = ref.watch(recipesStreamProvider);
+    final cookbooksAsync = ref.watch(cookbooksStreamProvider);
+
+    final recipesList = recipesAsync.value ?? [];
+    final cookbooksList = cookbooksAsync.value ?? [];
+
+    final cookbookNameMap = {for (final cb in cookbooksList) cb.id: cb.name};
+
+    final summaries = recipesList.map((r) {
+      final cookbookName = r.cookbookId != null
+          ? (cookbookNameMap[r.cookbookId] ?? 'Custom')
+          : 'General';
+      final totalTime = (r.prepTimeMinutes + r.cookTimeMinutes) > 0
+          ? (r.prepTimeMinutes + r.cookTimeMinutes)
+          : 30;
+
+      return RecipeSummary(
+        id: r.id,
+        title: r.title,
+        cookbook: cookbookName,
+        totalMinutes: totalTime,
+        rating: r.rating.toDouble(),
+        servings: r.servings,
+        isFavorite: r.isFavorite,
+        isInPantry: false,
+        gradientStart: _colorForHash(r.title, false),
+        gradientEnd: _colorForHash(r.title, true),
+        photoPath: r.photoPath,
+      );
+    }).toList();
+
+    final cookbookSummaries = cookbooksList.map((cb) {
+      final count = recipesList.where((r) => r.cookbookId == cb.id).length;
+      return CookbookSummary(
+        name: cb.name,
+        recipeCount: count,
+        gradientStart: _colorForHash(cb.name, false),
+        gradientEnd: _colorForHash(cb.name, true),
+      );
+    }).toList();
+
+    final featuredList = summaries
+        .where((r) => r.isFavorite || r.rating >= 4.0)
+        .take(3)
+        .toList();
+
     final visible = filterRecipes(
-      initialRecipes,
+      summaries,
       query: _searchController.text,
       filter: _filter,
     );
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _header(context)),
-          if (initialRecipes.isEmpty)
+          if (recipesList.isEmpty)
             SliverToBoxAdapter(child: _welcomeEmptyState(context))
           else ...[
             SliverToBoxAdapter(child: _searchRow(context)),
             SliverToBoxAdapter(child: _chips(context)),
-            if (initialCookbooks.isNotEmpty) ...[
+            if (cookbookSummaries.isNotEmpty) ...[
               SliverToBoxAdapter(
-                child: _sectionHead(context, 'Cookbooks', 'SEE ALL'),
+                child: _sectionHead(
+                  context,
+                  'Cookbooks',
+                  '${cookbookSummaries.length} TOTAL',
+                ),
               ),
-              SliverToBoxAdapter(child: _cookbooks(context)),
+              SliverToBoxAdapter(child: _cookbooks(context, cookbookSummaries)),
             ],
-            if (initialFeatured.isNotEmpty) ...[
+            if (featuredList.isNotEmpty) ...[
               SliverToBoxAdapter(
-                child: _sectionHead(context, "Tonight's pick", '1 / 3'),
+                child: _sectionHead(
+                  context,
+                  "Tonight's pick",
+                  '1 / ${featuredList.length}',
+                ),
               ),
-              SliverToBoxAdapter(child: _featured(context)),
+              SliverToBoxAdapter(child: _featured(context, featuredList)),
             ],
             SliverToBoxAdapter(
               child: _sectionHead(context, 'Recent recipes', 'SORT'),
@@ -214,7 +288,7 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
     );
   }
 
-  Widget _cookbooks(BuildContext context) {
+  Widget _cookbooks(BuildContext context, List<CookbookSummary> cookbooks) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return SizedBox(
@@ -222,10 +296,10 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: initialCookbooks.length,
+        itemCount: cookbooks.length,
         separatorBuilder: (context, index) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
-          final cookbook = initialCookbooks[index];
+          final cookbook = cookbooks[index];
           return Container(
             width: 104,
             padding: const EdgeInsets.all(12),
@@ -259,7 +333,7 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '${cookbook.recipeCount} recipes',
+                  '${cookbook.recipeCount} recipe${cookbook.recipeCount == 1 ? '' : 's'}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -272,7 +346,7 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
     );
   }
 
-  Widget _featured(BuildContext context) {
+  Widget _featured(BuildContext context, List<RecipeSummary> featured) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return SizedBox(
@@ -280,10 +354,13 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        itemCount: initialFeatured.length,
+        itemCount: featured.length,
         separatorBuilder: (context, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
-          final recipe = initialFeatured[index];
+          final recipe = featured[index];
+          final hasPhoto =
+              recipe.photoPath != null && File(recipe.photoPath!).existsSync();
+
           return Container(
             width: 300,
             decoration: BoxDecoration(
@@ -292,72 +369,99 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
               border: Border.all(color: scheme.outlineVariant),
             ),
             clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 108,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(recipe.gradientStart),
-                        Color(recipe.gradientEnd),
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        RecipeDetailScreen(recipeId: recipe.id),
+                  ),
+                );
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 108,
+                    decoration: BoxDecoration(
+                      image: hasPhoto
+                          ? DecorationImage(
+                              image: FileImage(File(recipe.photoPath!)),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                      gradient: hasPhoto
+                          ? null
+                          : LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(recipe.gradientStart),
+                                Color(recipe.gradientEnd),
+                              ],
+                            ),
+                    ),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 0, 0),
+                        child: Chip(
+                          label: const Text('Featured'),
+                          labelStyle: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.0,
+                          ),
+                          backgroundColor: scheme.surface.withValues(
+                            alpha: 0.9,
+                          ),
+                          side: BorderSide.none,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          recipe.title,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 20,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${recipe.totalMinutes} min \u00b7 ${recipe.servings} servings \u00b7 ${recipe.cookbook}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    RecipeDetailScreen(recipeId: recipe.id),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.play_arrow, size: 16),
+                          label: const Text('Start Cook Mode'),
+                          style: FilledButton.styleFrom(
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 0, 0),
-                      child: Chip(
-                        label: const Text('Featured'),
-                        labelStyle: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
-                        ),
-                        backgroundColor: scheme.surface.withValues(alpha: 0.9),
-                        side: BorderSide.none,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        recipe.title,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontSize: 20,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${recipe.totalMinutes} min \u00b7 ${recipe.servings} servings \u00b7 ${recipe.cookbook}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(Icons.play_arrow, size: 16),
-                        label: const Text('Start Cook Mode'),
-                        style: FilledButton.styleFrom(
-                          shape: const StadiumBorder(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -371,6 +475,9 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
     final metaStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
+    final hasPhoto =
+        recipe.photoPath != null && File(recipe.photoPath!).existsSync();
+
     return Material(
       color: scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
@@ -379,7 +486,13 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {},
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => RecipeDetailScreen(recipeId: recipe.id),
+            ),
+          );
+        },
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Row(
@@ -389,14 +502,22 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
                 height: 76,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(recipe.gradientStart),
-                      Color(recipe.gradientEnd),
-                    ],
-                  ),
+                  image: hasPhoto
+                      ? DecorationImage(
+                          image: FileImage(File(recipe.photoPath!)),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                  gradient: hasPhoto
+                      ? null
+                      : LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(recipe.gradientStart),
+                            Color(recipe.gradientEnd),
+                          ],
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -475,6 +596,12 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
                 color: scheme.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: () => showRecipeImportSheet(context),
+              icon: const Icon(Icons.file_upload_outlined),
+              label: const Text('Import Recipes'),
+            ),
           ],
         ),
       ),
@@ -526,7 +653,7 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextButton.icon(
-              onPressed: () {},
+              onPressed: () => showRecipeImportSheet(context),
               icon: Icon(Icons.add, color: scheme.onPrimary),
               label: Text(
                 'Add recipe',
@@ -549,7 +676,7 @@ class _RecipeBoxScreenState extends State<RecipeBoxScreen> {
                 shape: BoxShape.circle,
               ),
               child: IconButton(
-                onPressed: () {},
+                onPressed: () => showRecipeImportSheet(context),
                 icon: Icon(
                   Icons.expand_more,
                   size: 18,

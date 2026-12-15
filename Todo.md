@@ -89,8 +89,8 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Cookbook organization
 - [ ] Hierarchical categories + freeform tags
 - [ ] Multi-rule advanced search (ingredients, time, rating, cookbook, pantry stock)
-- [ ] Local recipe detail rendering
-- [ ] Dynamic recipe scaling (fractions, serving counts, unit conversion)
+- [x] Local recipe detail rendering
+- [x] Dynamic recipe scaling (fractions, serving counts, unit conversion)
 
 ### 1.6 Fuzzy duplicate resolution
 - [ ] Title normalization + Levenshtein distance
@@ -108,19 +108,19 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Research format: bulk file is a ZIP of gzip-compressed JSON, one per recipe
 - [x] Obtain sample `recipe.paprikarecipes` from user (single recipe: Chocolate Chip Scones)
 - [x] Confirm real keys: `cook_minutes`, `prep_minutes`, `total_minutes`, `servings_min/max`, `metadata_version`, `photo_large`, `cookbook_uid`, `photos`
-- [ ] Parse bulk `.paprikarecipes` (ZIP) and single `.paprikarecipe` (gzip) files
-- [ ] Map flat JSON keys: `name`, `description`, `ingredients`, `directions`, `notes`, `categories`
-- [ ] Parse human timing strings (`prep_time`, `cook_time`, `total_time`) into minutes
-- [ ] Parse `servings` and `scale` factor; split newline-delimited ingredients/instructions
-- [ ] Map `rating`, `difficulty`, `on_favorites` → rating and `is_favorite`
-- [ ] Preserve `source`, `source_url` and `created` timestamps
-- [ ] Decode `photo_data` base64 JPEG primary photo and `photos[]` additional images
-- [ ] Preserve Paprika `uid`/`hash` for stable re-import deduplication
-- [ ] Import categories into cookbooks/categories without duplicates
-- [ ] Retain `nutritional_info` as free text pending nutrition work (M5.2)
-- [ ] Import progress UI with per-file error reporting and success/skip counts
-- [ ] Idempotent re-import (no duplicate copies)
-- [ ] Add parser tests against a sample export fixture
+- [x] Parse bulk `.paprikarecipes` (ZIP) and single `.paprikarecipe` (gzip) files
+- [x] Map flat JSON keys: `name`, `description`, `ingredients`, `directions`, `notes`, `categories`
+- [x] Parse human timing strings (`prep_time`, `cook_time`, `total_time`) into minutes
+- [x] Parse `servings` and `scale` factor; split newline-delimited ingredients/instructions
+- [x] Map `rating`, `difficulty`, `on_favorites` → rating and `is_favorite`
+- [x] Preserve `source`, `source_url` and `created` timestamps
+- [x] Decode `photo_data` base64 JPEG primary photo and `photos[]` additional images
+- [x] Preserve Paprika `uid`/`hash` for stable re-import deduplication
+- [x] Import categories into cookbooks/categories without duplicates
+- [x] Retain `nutritional_info` as free text pending nutrition work (M5.2)
+- [x] Import progress UI with per-file error reporting and success/skip counts
+- [x] Idempotent re-import (no duplicate copies)
+- [x] Add parser tests against a sample export fixture
 
 ---
 
@@ -272,4 +272,6 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.3:** Added `lib/theme/` — culinary palette tokens, bundled Fraunces/Plus Jakarta Sans variable fonts (weights via `wght` axis), emphasized numeric styles, shape/spring/haptic tokens, and light/dark themes from system dynamic color with culinary fallback; wired into `MaterialApp` via Riverpod.
 - **1.4:** Added adaptive app shell (`lib/shell/app_shell.dart`): bottom `NavigationBar` on compact widths, `NavigationRail` at ≥840dp, placeholder Meal Plan/Grocery/Pantry tabs. Floating Kitchen Toolbar deferred to Cook Mode (M2).
 - **1.5:** Added Recipe Box screen (`lib/features/recipe_box/`) mirroring `mainscreen.html` — header, live search, filter chips (favorites/under-30/pantry-match), cookbook strip, featured carousel, lazy recipe cards, split add-recipe pill. Starts empty on fresh install; populated by later imports/manual entry.
+- **1.5:** Added local recipe detail view (`lib/features/recipe_box/recipe_detail_screen.dart`), pure Dart recipe scaling engine with fraction formatting (`recipe_scaler.dart`), photo header support, favorite toggle, interactive ingredient strikethrough, and step completion checklist.
+- **1.8:** Implemented Paprika recipe importer (`lib/features/importer/paprika_importer.dart`) handling `.paprikarecipes` (ZIP) and `.paprikarecipe` (GZip/JSON) formats, human duration parsing, category-to-cookbook mapping, idempotent upserts by Paprika UID, import bottom sheet (`import_dialog.dart`), and reactive SQLite database stream binding to `RecipeBoxScreen`.
 - **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.

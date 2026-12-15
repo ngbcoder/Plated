@@ -731,6 +731,17 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, Recipe> {
       'REFERENCES cookbooks (id)',
     ),
   );
+  static const VerificationMeta _photoPathMeta = const VerificationMeta(
+    'photoPath',
+  );
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+    'photo_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _servingsMeta = const VerificationMeta(
     'servings',
   );
@@ -862,6 +873,7 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, Recipe> {
     householdId,
     title,
     cookbookId,
+    photoPath,
     servings,
     prepTimeMinutes,
     cookTimeMinutes,
@@ -914,6 +926,12 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, Recipe> {
       context.handle(
         _cookbookIdMeta,
         cookbookId.isAcceptableOrUnknown(data['cookbook_id']!, _cookbookIdMeta),
+      );
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(
+        _photoPathMeta,
+        photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
       );
     }
     if (data.containsKey('servings')) {
@@ -1025,6 +1043,10 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, Recipe> {
         DriftSqlType.string,
         data['${effectivePrefix}cookbook_id'],
       ),
+      photoPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_path'],
+      ),
       servings: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}servings'],
@@ -1083,6 +1105,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
   final String householdId;
   final String title;
   final String? cookbookId;
+  final String? photoPath;
   final int servings;
   final int prepTimeMinutes;
   final int cookTimeMinutes;
@@ -1099,6 +1122,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     required this.householdId,
     required this.title,
     this.cookbookId,
+    this.photoPath,
     required this.servings,
     required this.prepTimeMinutes,
     required this.cookTimeMinutes,
@@ -1119,6 +1143,9 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     map['title'] = Variable<String>(title);
     if (!nullToAbsent || cookbookId != null) {
       map['cookbook_id'] = Variable<String>(cookbookId);
+    }
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
     }
     map['servings'] = Variable<int>(servings);
     map['prep_time_minutes'] = Variable<int>(prepTimeMinutes);
@@ -1148,6 +1175,9 @@ class Recipe extends DataClass implements Insertable<Recipe> {
       cookbookId: cookbookId == null && nullToAbsent
           ? const Value.absent()
           : Value(cookbookId),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
       servings: Value(servings),
       prepTimeMinutes: Value(prepTimeMinutes),
       cookTimeMinutes: Value(cookTimeMinutes),
@@ -1178,6 +1208,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
       householdId: serializer.fromJson<String>(json['householdId']),
       title: serializer.fromJson<String>(json['title']),
       cookbookId: serializer.fromJson<String?>(json['cookbookId']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
       servings: serializer.fromJson<int>(json['servings']),
       prepTimeMinutes: serializer.fromJson<int>(json['prepTimeMinutes']),
       cookTimeMinutes: serializer.fromJson<int>(json['cookTimeMinutes']),
@@ -1199,6 +1230,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
       'householdId': serializer.toJson<String>(householdId),
       'title': serializer.toJson<String>(title),
       'cookbookId': serializer.toJson<String?>(cookbookId),
+      'photoPath': serializer.toJson<String?>(photoPath),
       'servings': serializer.toJson<int>(servings),
       'prepTimeMinutes': serializer.toJson<int>(prepTimeMinutes),
       'cookTimeMinutes': serializer.toJson<int>(cookTimeMinutes),
@@ -1218,6 +1250,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     String? householdId,
     String? title,
     Value<String?> cookbookId = const Value.absent(),
+    Value<String?> photoPath = const Value.absent(),
     int? servings,
     int? prepTimeMinutes,
     int? cookTimeMinutes,
@@ -1234,6 +1267,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     householdId: householdId ?? this.householdId,
     title: title ?? this.title,
     cookbookId: cookbookId.present ? cookbookId.value : this.cookbookId,
+    photoPath: photoPath.present ? photoPath.value : this.photoPath,
     servings: servings ?? this.servings,
     prepTimeMinutes: prepTimeMinutes ?? this.prepTimeMinutes,
     cookTimeMinutes: cookTimeMinutes ?? this.cookTimeMinutes,
@@ -1256,6 +1290,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
       cookbookId: data.cookbookId.present
           ? data.cookbookId.value
           : this.cookbookId,
+      photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
       servings: data.servings.present ? data.servings.value : this.servings,
       prepTimeMinutes: data.prepTimeMinutes.present
           ? data.prepTimeMinutes.value
@@ -1287,6 +1322,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
           ..write('householdId: $householdId, ')
           ..write('title: $title, ')
           ..write('cookbookId: $cookbookId, ')
+          ..write('photoPath: $photoPath, ')
           ..write('servings: $servings, ')
           ..write('prepTimeMinutes: $prepTimeMinutes, ')
           ..write('cookTimeMinutes: $cookTimeMinutes, ')
@@ -1308,6 +1344,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     householdId,
     title,
     cookbookId,
+    photoPath,
     servings,
     prepTimeMinutes,
     cookTimeMinutes,
@@ -1328,6 +1365,7 @@ class Recipe extends DataClass implements Insertable<Recipe> {
           other.householdId == this.householdId &&
           other.title == this.title &&
           other.cookbookId == this.cookbookId &&
+          other.photoPath == this.photoPath &&
           other.servings == this.servings &&
           other.prepTimeMinutes == this.prepTimeMinutes &&
           other.cookTimeMinutes == this.cookTimeMinutes &&
@@ -1346,6 +1384,7 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
   final Value<String> householdId;
   final Value<String> title;
   final Value<String?> cookbookId;
+  final Value<String?> photoPath;
   final Value<int> servings;
   final Value<int> prepTimeMinutes;
   final Value<int> cookTimeMinutes;
@@ -1363,6 +1402,7 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
     this.householdId = const Value.absent(),
     this.title = const Value.absent(),
     this.cookbookId = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.servings = const Value.absent(),
     this.prepTimeMinutes = const Value.absent(),
     this.cookTimeMinutes = const Value.absent(),
@@ -1381,6 +1421,7 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
     required String householdId,
     required String title,
     this.cookbookId = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.servings = const Value.absent(),
     this.prepTimeMinutes = const Value.absent(),
     this.cookTimeMinutes = const Value.absent(),
@@ -1404,6 +1445,7 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
     Expression<String>? householdId,
     Expression<String>? title,
     Expression<String>? cookbookId,
+    Expression<String>? photoPath,
     Expression<int>? servings,
     Expression<int>? prepTimeMinutes,
     Expression<int>? cookTimeMinutes,
@@ -1422,6 +1464,7 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
       if (householdId != null) 'household_id': householdId,
       if (title != null) 'title': title,
       if (cookbookId != null) 'cookbook_id': cookbookId,
+      if (photoPath != null) 'photo_path': photoPath,
       if (servings != null) 'servings': servings,
       if (prepTimeMinutes != null) 'prep_time_minutes': prepTimeMinutes,
       if (cookTimeMinutes != null) 'cook_time_minutes': cookTimeMinutes,
@@ -1442,6 +1485,7 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
     Value<String>? householdId,
     Value<String>? title,
     Value<String?>? cookbookId,
+    Value<String?>? photoPath,
     Value<int>? servings,
     Value<int>? prepTimeMinutes,
     Value<int>? cookTimeMinutes,
@@ -1460,6 +1504,7 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
       householdId: householdId ?? this.householdId,
       title: title ?? this.title,
       cookbookId: cookbookId ?? this.cookbookId,
+      photoPath: photoPath ?? this.photoPath,
       servings: servings ?? this.servings,
       prepTimeMinutes: prepTimeMinutes ?? this.prepTimeMinutes,
       cookTimeMinutes: cookTimeMinutes ?? this.cookTimeMinutes,
@@ -1489,6 +1534,9 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
     }
     if (cookbookId.present) {
       map['cookbook_id'] = Variable<String>(cookbookId.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
     }
     if (servings.present) {
       map['servings'] = Variable<int>(servings.value);
@@ -1536,6 +1584,7 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
           ..write('householdId: $householdId, ')
           ..write('title: $title, ')
           ..write('cookbookId: $cookbookId, ')
+          ..write('photoPath: $photoPath, ')
           ..write('servings: $servings, ')
           ..write('prepTimeMinutes: $prepTimeMinutes, ')
           ..write('cookTimeMinutes: $cookTimeMinutes, ')
@@ -4841,6 +4890,7 @@ typedef $$RecipesTableCreateCompanionBuilder = RecipesCompanion Function({
   required String householdId,
   required String title,
   Value<String?> cookbookId,
+  Value<String?> photoPath,
   Value<int> servings,
   Value<int> prepTimeMinutes,
   Value<int> cookTimeMinutes,
@@ -4859,6 +4909,7 @@ typedef $$RecipesTableUpdateCompanionBuilder = RecipesCompanion Function({
   Value<String> householdId,
   Value<String> title,
   Value<String?> cookbookId,
+  Value<String?> photoPath,
   Value<int> servings,
   Value<int> prepTimeMinutes,
   Value<int> cookTimeMinutes,
@@ -4964,6 +5015,11 @@ class $$RecipesTableFilterComposer
 
   ColumnFilters<String> get title => $composableBuilder(
     column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5138,6 +5194,11 @@ class $$RecipesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get servings => $composableBuilder(
     column: $table.servings,
     builder: (column) => ColumnOrderings(column),
@@ -5254,6 +5315,9 @@ class $$RecipesTableAnnotationComposer
 
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get photoPath =>
+      $composableBuilder(column: $table.photoPath, builder: (column) => column);
 
   GeneratedColumn<int> get servings =>
       $composableBuilder(column: $table.servings, builder: (column) => column);
@@ -5432,6 +5496,7 @@ class $$RecipesTableTableManager
                 Value<String> householdId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> cookbookId = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
                 Value<int> servings = const Value.absent(),
                 Value<int> prepTimeMinutes = const Value.absent(),
                 Value<int> cookTimeMinutes = const Value.absent(),
@@ -5449,6 +5514,7 @@ class $$RecipesTableTableManager
                 householdId: householdId,
                 title: title,
                 cookbookId: cookbookId,
+                photoPath: photoPath,
                 servings: servings,
                 prepTimeMinutes: prepTimeMinutes,
                 cookTimeMinutes: cookTimeMinutes,
@@ -5468,6 +5534,7 @@ class $$RecipesTableTableManager
                 required String householdId,
                 required String title,
                 Value<String?> cookbookId = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
                 Value<int> servings = const Value.absent(),
                 Value<int> prepTimeMinutes = const Value.absent(),
                 Value<int> cookTimeMinutes = const Value.absent(),
@@ -5485,6 +5552,7 @@ class $$RecipesTableTableManager
                 householdId: householdId,
                 title: title,
                 cookbookId: cookbookId,
+                photoPath: photoPath,
                 servings: servings,
                 prepTimeMinutes: prepTimeMinutes,
                 cookTimeMinutes: cookTimeMinutes,

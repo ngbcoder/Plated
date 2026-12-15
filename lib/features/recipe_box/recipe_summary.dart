@@ -16,6 +16,7 @@ class RecipeSummary {
     required this.isInPantry,
     required this.gradientStart,
     required this.gradientEnd,
+    this.photoPath,
   });
 
   final String id;
@@ -25,6 +26,7 @@ class RecipeSummary {
   final double rating;
   final int servings;
   final bool isFavorite;
+  final String? photoPath;
 
   /// True when every ingredient is already stocked in the pantry.
   final bool isInPantry;

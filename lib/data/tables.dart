@@ -38,6 +38,7 @@ class Recipes extends Table {
   TextColumn get householdId => text().references(Households, #id)();
   TextColumn get title => text()();
   TextColumn get cookbookId => text().nullable().references(Cookbooks, #id)();
+  TextColumn get photoPath => text().nullable()();
   IntColumn get servings => integer().withDefault(const Constant(4))();
   IntColumn get prepTimeMinutes => integer().withDefault(const Constant(0))();
   IntColumn get cookTimeMinutes => integer().withDefault(const Constant(0))();

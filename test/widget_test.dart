@@ -8,7 +8,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: App()));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('Recipe Box'), findsOneWidget);
     expect(find.text('No recipes yet'), findsOneWidget);
