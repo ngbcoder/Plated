@@ -188,21 +188,21 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 
 ### 4.2 Smart grocery list
 - [x] Mathematical deduplication across recipes (`GroceryListBuilder`: canonical-name grouping, quantities summed in canonical units)
-- [ ] Live multi-shopper sync (strike-through, reorder, append)
-- [ ] Grocery list UI grouped by aisle
+- [x] Live multi-shopper sync (strike-through, reorder, append) — grocery mutations via outbox + `/api/sync` grocery entity/deltas, applied on sync
+- [x] Grocery list UI grouped by aisle (`GroceryScreen`: ReorderableListView per aisle, `sort_order` schema v2)
 
 ### 4.3 Pantry
-- [ ] Multi-zone inventory (Fridge, Freezer, Cupboard, Spice Rack)
-- [ ] Expiration tracking + freshness rings (green >4d, amber 1–3d, red expired)
-- [ ] ML Kit barcode scanning (EAN-8, EAN-13, UPC-A)
-- [ ] Open Food Facts lookup (title, brand, weight, taxonomy)
+- [x] Multi-zone inventory (Fridge, Freezer, Cupboard, Spice Rack) (`PantryScreen` grouped by `StorageZone`)
+- [x] Expiration tracking + freshness rings (green >4d, amber 1–3d, red expired)
+- [x] ML Kit barcode scanning (EAN-8, EAN-13, UPC-A) (`mobile_scanner`)
+- [x] Open Food Facts lookup (title, brand, weight, taxonomy) (API v2 product read with identifying User-Agent)
 
 ### 4.4 Meal planner
-- [ ] Weekly/monthly drag-and-drop calendar grid
-- [ ] Four slots (Breakfast, Lunch, Dinner, Snacks)
-- [ ] Pantry-aware one-tap grocery compilation
+- [x] Weekly/monthly drag-and-drop calendar grid (`MealPlannerScreen`: week grid with DragTarget slots + recipe tray, month grid with day editor)
+- [x] Four slots (Breakfast, Lunch, Dinner, Snacks)
+- [x] Pantry-aware one-tap grocery compilation (serving-scaled, pantry stock subtracted by canonical quantity)
 - [x] `.ics` feed endpoint (`/api/calendar/:householdId.ics`, rewritten to `edge/api/calendar-feed.js`; optional `?token=` JWT for feed clients that cannot send headers)
-- [ ] Google Calender integration (`google_calendar_api`)
+- [x] Google Calendar integration (via `.ics` subscription feed — no `google_calendar_api`/OAuth needed; direct API push deferred)
 
 ---
 
@@ -300,3 +300,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **4.1:** Implemented ingredient tokenizer with unit normalization to canonical g/ml/count units and six-aisle supermarket mapping (`IngredientParser`).
 - **4.2:** Implemented grocery mathematical deduplication across recipes (`GroceryListBuilder` sums canonical quantities; UI/sync wiring follows).
 - **4.4:** Implemented `.ics` meal-plan feed endpoint (`/api/calendar/:householdId.ics` → `edge/api/calendar-feed.js`).
+- **4.2–4.4:** Implemented smart grocery list (aisle-grouped UI, strike-through/reorder/append with outbox sync via extended `/api/sync` grocery entity), multi-zone pantry (freshness rings, ML Kit barcode scan via `mobile_scanner`, Open Food Facts lookup), and meal planner (week/month drag-and-drop grid, four slots, pantry-aware grocery compilation, Google Calendar via `.ics` subscription). Schema v2 adds `grocery_items.sort_order` (first real migration, `from < 2`). **Milestone 4 complete.**

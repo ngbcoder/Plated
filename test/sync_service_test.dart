@@ -94,4 +94,43 @@ void main() {
       expect(syncService.lastSyncAt, 1700000000000);
     },
   );
+
+  test('SyncService applies incoming grocery deltas', () async {
+    final mockClient = MockClient((request) async {
+      return http.Response(
+        json.encode({
+          'serverTime': 1700000000000,
+          'recipes': [],
+          'groceries': [
+            {
+              'id': 'grocery-1',
+              'householdId': householdId,
+              'name': 'flour',
+              'quantity': 473.18,
+              'unit': 'ml',
+              'aisle': 'Baking',
+              'isChecked': false,
+              'recipeId': null,
+              'sortOrder': 0,
+              'updatedAt': 1700000000000,
+              'deletedAt': null,
+            },
+          ],
+          'acknowledgedMutations': [],
+        }),
+        200,
+      );
+    });
+
+    syncService = SyncService(db: db, httpClient: mockClient);
+    await syncService.performSync(
+      householdId: householdId,
+      authToken: 'dev-secret-token',
+    );
+
+    final groceries = await db.groceryDao.watchGroceryItems(householdId).first;
+    expect(groceries, hasLength(1));
+    expect(groceries.first.name, 'flour');
+    expect(groceries.first.aisle, 'Baking');
+  });
 }

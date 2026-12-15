@@ -2907,6 +2907,18 @@ class $GroceryItemsTable extends GroceryItems
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -2939,6 +2951,7 @@ class $GroceryItemsTable extends GroceryItems
     unit,
     aisle,
     isChecked,
+    sortOrder,
     updatedAt,
     deletedAt,
   ];
@@ -3010,6 +3023,12 @@ class $GroceryItemsTable extends GroceryItems
         isChecked.isAcceptableOrUnknown(data['is_checked']!, _isCheckedMeta),
       );
     }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -3065,6 +3084,10 @@ class $GroceryItemsTable extends GroceryItems
         DriftSqlType.bool,
         data['${effectivePrefix}is_checked'],
       )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -3091,6 +3114,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
   final String unit;
   final String aisle;
   final bool isChecked;
+  final int sortOrder;
   final int updatedAt;
   final int? deletedAt;
   const GroceryItem({
@@ -3102,6 +3126,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
     required this.unit,
     required this.aisle,
     required this.isChecked,
+    required this.sortOrder,
     required this.updatedAt,
     this.deletedAt,
   });
@@ -3118,6 +3143,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
     map['unit'] = Variable<String>(unit);
     map['aisle'] = Variable<String>(aisle);
     map['is_checked'] = Variable<bool>(isChecked);
+    map['sort_order'] = Variable<int>(sortOrder);
     map['updated_at'] = Variable<int>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<int>(deletedAt);
@@ -3137,6 +3163,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
       unit: Value(unit),
       aisle: Value(aisle),
       isChecked: Value(isChecked),
+      sortOrder: Value(sortOrder),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
@@ -3158,6 +3185,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
       unit: serializer.fromJson<String>(json['unit']),
       aisle: serializer.fromJson<String>(json['aisle']),
       isChecked: serializer.fromJson<bool>(json['isChecked']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
     );
@@ -3174,6 +3202,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
       'unit': serializer.toJson<String>(unit),
       'aisle': serializer.toJson<String>(aisle),
       'isChecked': serializer.toJson<bool>(isChecked),
+      'sortOrder': serializer.toJson<int>(sortOrder),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'deletedAt': serializer.toJson<int?>(deletedAt),
     };
@@ -3188,6 +3217,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
     String? unit,
     String? aisle,
     bool? isChecked,
+    int? sortOrder,
     int? updatedAt,
     Value<int?> deletedAt = const Value.absent(),
   }) => GroceryItem(
@@ -3199,6 +3229,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
     unit: unit ?? this.unit,
     aisle: aisle ?? this.aisle,
     isChecked: isChecked ?? this.isChecked,
+    sortOrder: sortOrder ?? this.sortOrder,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
@@ -3214,6 +3245,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
       unit: data.unit.present ? data.unit.value : this.unit,
       aisle: data.aisle.present ? data.aisle.value : this.aisle,
       isChecked: data.isChecked.present ? data.isChecked.value : this.isChecked,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
@@ -3230,6 +3262,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
           ..write('unit: $unit, ')
           ..write('aisle: $aisle, ')
           ..write('isChecked: $isChecked, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
           ..write(')'))
@@ -3246,6 +3279,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
     unit,
     aisle,
     isChecked,
+    sortOrder,
     updatedAt,
     deletedAt,
   );
@@ -3261,6 +3295,7 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
           other.unit == this.unit &&
           other.aisle == this.aisle &&
           other.isChecked == this.isChecked &&
+          other.sortOrder == this.sortOrder &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
 }
@@ -3274,6 +3309,7 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
   final Value<String> unit;
   final Value<String> aisle;
   final Value<bool> isChecked;
+  final Value<int> sortOrder;
   final Value<int> updatedAt;
   final Value<int?> deletedAt;
   final Value<int> rowid;
@@ -3286,6 +3322,7 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
     this.unit = const Value.absent(),
     this.aisle = const Value.absent(),
     this.isChecked = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3299,6 +3336,7 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
     required String unit,
     this.aisle = const Value.absent(),
     this.isChecked = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     required int updatedAt,
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3316,6 +3354,7 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
     Expression<String>? unit,
     Expression<String>? aisle,
     Expression<bool>? isChecked,
+    Expression<int>? sortOrder,
     Expression<int>? updatedAt,
     Expression<int>? deletedAt,
     Expression<int>? rowid,
@@ -3329,6 +3368,7 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
       if (unit != null) 'unit': unit,
       if (aisle != null) 'aisle': aisle,
       if (isChecked != null) 'is_checked': isChecked,
+      if (sortOrder != null) 'sort_order': sortOrder,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
@@ -3344,6 +3384,7 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
     Value<String>? unit,
     Value<String>? aisle,
     Value<bool>? isChecked,
+    Value<int>? sortOrder,
     Value<int>? updatedAt,
     Value<int?>? deletedAt,
     Value<int>? rowid,
@@ -3357,6 +3398,7 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
       unit: unit ?? this.unit,
       aisle: aisle ?? this.aisle,
       isChecked: isChecked ?? this.isChecked,
+      sortOrder: sortOrder ?? this.sortOrder,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
@@ -3390,6 +3432,9 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
     if (isChecked.present) {
       map['is_checked'] = Variable<bool>(isChecked.value);
     }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -3413,6 +3458,7 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
           ..write('unit: $unit, ')
           ..write('aisle: $aisle, ')
           ..write('isChecked: $isChecked, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
@@ -6599,6 +6645,7 @@ typedef $$GroceryItemsTableCreateCompanionBuilder =
       required String unit,
       Value<String> aisle,
       Value<bool> isChecked,
+      Value<int> sortOrder,
       required int updatedAt,
       Value<int?> deletedAt,
       Value<int> rowid,
@@ -6613,6 +6660,7 @@ typedef $$GroceryItemsTableUpdateCompanionBuilder =
       Value<String> unit,
       Value<String> aisle,
       Value<bool> isChecked,
+      Value<int> sortOrder,
       Value<int> updatedAt,
       Value<int?> deletedAt,
       Value<int> rowid,
@@ -6693,6 +6741,11 @@ class $$GroceryItemsTableFilterComposer
 
   ColumnFilters<bool> get isChecked => $composableBuilder(
     column: $table.isChecked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6792,6 +6845,11 @@ class $$GroceryItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6875,6 +6933,9 @@ class $$GroceryItemsTableAnnotationComposer
 
   GeneratedColumn<bool> get isChecked =>
       $composableBuilder(column: $table.isChecked, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -6965,6 +7026,7 @@ class $$GroceryItemsTableTableManager
                 Value<String> unit = const Value.absent(),
                 Value<String> aisle = const Value.absent(),
                 Value<bool> isChecked = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6977,6 +7039,7 @@ class $$GroceryItemsTableTableManager
                 unit: unit,
                 aisle: aisle,
                 isChecked: isChecked,
+                sortOrder: sortOrder,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 rowid: rowid,
@@ -6991,6 +7054,7 @@ class $$GroceryItemsTableTableManager
                 required String unit,
                 Value<String> aisle = const Value.absent(),
                 Value<bool> isChecked = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 required int updatedAt,
                 Value<int?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7003,6 +7067,7 @@ class $$GroceryItemsTableTableManager
                 unit: unit,
                 aisle: aisle,
                 isChecked: isChecked,
+                sortOrder: sortOrder,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 rowid: rowid,

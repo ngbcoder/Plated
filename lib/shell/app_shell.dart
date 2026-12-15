@@ -1,7 +1,9 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../features/placeholder_screen.dart';
+import '../features/planning/grocery_screen.dart';
+import '../features/planning/meal_planner_screen.dart';
+import '../features/planning/pantry_screen.dart';
 import '../features/recipe_box/recipe_box_screen.dart';
 
 /// Adaptive app shell: bottom NavigationBar on compact screens,
@@ -39,21 +41,9 @@ class _AppShellState extends State<AppShell> {
 
   static const List<Widget> _pages = [
     RecipeBoxScreen(),
-    PlaceholderScreen(
-      title: 'Meal Plan',
-      icon: Icons.calendar_month_outlined,
-      message: 'Plan the week ahead. Arriving with the meal planner.',
-    ),
-    PlaceholderScreen(
-      title: 'Grocery',
-      icon: Icons.shopping_basket_outlined,
-      message: 'A shared smart list grouped by aisle. Coming soon.',
-    ),
-    PlaceholderScreen(
-      title: 'Pantry',
-      icon: Icons.inventory_2_outlined,
-      message: 'Track zones, expirations, and stock. Coming soon.',
-    ),
+    MealPlannerScreen(),
+    GroceryScreen(),
+    PantryScreen(),
   ];
 
   void _select(int index) => setState(() => _index = index);

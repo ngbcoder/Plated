@@ -119,6 +119,84 @@ class SyncService {
         }
       }
 
+      // Apply incoming grocery deltas.
+      final incomingGroceries =
+          responseData['groceries'] as List<dynamic>? ?? [];
+      for (final raw in incomingGroceries) {
+        if (raw is Map<String, dynamic>) {
+          final id = raw['id'] as String?;
+          if (id == null) continue;
+          await db
+              .into(db.groceryItems)
+              .insertOnConflictUpdate(
+                GroceryItemsCompanion(
+                  id: Value(id),
+                  householdId: Value(raw['householdId'] ?? householdId),
+                  recipeId: Value(raw['recipeId'] as String?),
+                  name: Value(raw['name'] ?? 'Item'),
+                  quantity: Value((raw['quantity'] as num?)?.toDouble() ?? 1),
+                  unit: Value(raw['unit'] ?? ''),
+                  aisle: Value(raw['aisle'] ?? 'Other'),
+                  isChecked: Value(raw['isChecked'] ?? false),
+                  sortOrder: Value(raw['sortOrder'] ?? 0),
+                  updatedAt: Value(raw['updatedAt'] ?? serverTime),
+                  deletedAt: Value(raw['deletedAt'] as int?),
+                ),
+              );
+        }
+      }
+
+      // Apply incoming pantry deltas.
+      final incomingPantry =
+          responseData['pantryItems'] as List<dynamic>? ?? [];
+      for (final raw in incomingPantry) {
+        if (raw is Map<String, dynamic>) {
+          final id = raw['id'] as String?;
+          if (id == null) continue;
+          await db
+              .into(db.pantryItems)
+              .insertOnConflictUpdate(
+                PantryItemsCompanion(
+                  id: Value(id),
+                  householdId: Value(raw['householdId'] ?? householdId),
+                  name: Value(raw['name'] ?? 'Item'),
+                  quantity: Value((raw['quantity'] as num?)?.toDouble() ?? 1),
+                  unit: Value(raw['unit'] ?? ''),
+                  storageZone: Value(raw['storageZone'] ?? 'cupboard'),
+                  expirationDate: Value(raw['expirationDate'] as String?),
+                  barcode: Value(raw['barcode'] as String?),
+                  updatedAt: Value(raw['updatedAt'] ?? serverTime),
+                  deletedAt: Value(raw['deletedAt'] as int?),
+                ),
+              );
+        }
+      }
+
+      // Apply incoming meal-plan deltas.
+      final incomingMealPlans =
+          responseData['mealPlans'] as List<dynamic>? ?? [];
+      for (final raw in incomingMealPlans) {
+        if (raw is Map<String, dynamic>) {
+          final id = raw['id'] as String?;
+          if (id == null) continue;
+          await db
+              .into(db.mealPlans)
+              .insertOnConflictUpdate(
+                MealPlansCompanion(
+                  id: Value(id),
+                  householdId: Value(raw['householdId'] ?? householdId),
+                  recipeId: Value(raw['recipeId'] as String?),
+                  customTitle: Value(raw['customTitle'] as String?),
+                  date: Value(raw['date'] ?? ''),
+                  slotType: Value(raw['slotType'] ?? 'dinner'),
+                  servings: Value(raw['servings'] ?? 4),
+                  updatedAt: Value(raw['updatedAt'] ?? serverTime),
+                  deletedAt: Value(raw['deletedAt'] as int?),
+                ),
+              );
+        }
+      }
+
       // Purge acknowledged mutations from outbox
       if (acknowledgedIds.isNotEmpty) {
         await db.syncOutboxDao.deleteMutations(acknowledgedIds);

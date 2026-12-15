@@ -71,12 +71,136 @@ module.exports = async function handler(req, res) {
       );
     `;
 
+    await sql`
+      CREATE TABLE IF NOT EXISTS grocery_items (
+        id TEXT PRIMARY KEY,
+        household_id TEXT NOT NULL,
+        recipe_id TEXT,
+        name TEXT NOT NULL,
+        quantity REAL DEFAULT 1,
+        unit TEXT DEFAULT '',
+        aisle TEXT DEFAULT 'Other',
+        is_checked BOOLEAN DEFAULT FALSE,
+        sort_order INTEGER DEFAULT 0,
+        updated_at BIGINT NOT NULL,
+        deleted_at BIGINT
+      );
+    `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS pantry_items (
+        id TEXT PRIMARY KEY,
+        household_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        quantity REAL DEFAULT 1,
+        unit TEXT DEFAULT '',
+        storage_zone TEXT DEFAULT 'cupboard',
+        expiration_date TEXT,
+        barcode TEXT,
+        updated_at BIGINT NOT NULL,
+        deleted_at BIGINT
+      );
+    `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS meal_plans (
+        id TEXT PRIMARY KEY,
+        household_id TEXT NOT NULL,
+        recipe_id TEXT,
+        custom_title TEXT,
+        date TEXT NOT NULL,
+        slot_type TEXT NOT NULL,
+        servings INTEGER DEFAULT 4,
+        updated_at BIGINT NOT NULL,
+        deleted_at BIGINT
+      );
+    `;
+
     for (const mutation of mutations) {
-      const { entityId, payloadJson, updatedAt } = mutation;
+      const { entityType, entityId, payloadJson, updatedAt } = mutation;
       if (!entityId || !payloadJson) continue;
 
       const p = JSON.parse(payloadJson);
       const incomingUpdated = updatedAt || serverTime;
+
+      if (entityType === 'grocery') {
+        const existingG = await sql`SELECT updated_at FROM grocery_items WHERE id = ${entityId}`;
+        const existingGAt = existingG.length > 0 ? Number(existingG[0].updated_at) : 0;
+        if (incomingUpdated >= existingGAt) {
+          await sql`
+            INSERT INTO grocery_items (
+              id, household_id, recipe_id, name, quantity, unit, aisle, is_checked, sort_order, updated_at, deleted_at
+            ) VALUES (
+              ${entityId}, ${householdId}, ${p.recipeId || null}, ${p.name || 'Item'}, ${p.quantity ?? 1},
+              ${p.unit || ''}, ${p.aisle || 'Other'}, ${p.isChecked || false}, ${p.sortOrder || 0},
+              ${incomingUpdated}, ${p.deletedAt || null}
+            )
+            ON CONFLICT (id) DO UPDATE SET
+              household_id = EXCLUDED.household_id,
+              recipe_id = EXCLUDED.recipe_id,
+              name = EXCLUDED.name,
+              quantity = EXCLUDED.quantity,
+              unit = EXCLUDED.unit,
+              aisle = EXCLUDED.aisle,
+              is_checked = EXCLUDED.is_checked,
+              sort_order = EXCLUDED.sort_order,
+              updated_at = EXCLUDED.updated_at,
+              deleted_at = EXCLUDED.deleted_at;
+          `;
+        }
+        continue;
+      }
+
+      if (entityType === 'pantry') {
+        const existingP = await sql`SELECT updated_at FROM pantry_items WHERE id = ${entityId}`;
+        const existingPAt = existingP.length > 0 ? Number(existingP[0].updated_at) : 0;
+        if (incomingUpdated >= existingPAt) {
+          await sql`
+            INSERT INTO pantry_items (
+              id, household_id, name, quantity, unit, storage_zone, expiration_date, barcode, updated_at, deleted_at
+            ) VALUES (
+              ${entityId}, ${householdId}, ${p.name || 'Item'}, ${p.quantity ?? 1},
+              ${p.unit || ''}, ${p.storageZone || 'cupboard'}, ${p.expirationDate || null},
+              ${p.barcode || null}, ${incomingUpdated}, ${p.deletedAt || null}
+            )
+            ON CONFLICT (id) DO UPDATE SET
+              household_id = EXCLUDED.household_id,
+              name = EXCLUDED.name,
+              quantity = EXCLUDED.quantity,
+              unit = EXCLUDED.unit,
+              storage_zone = EXCLUDED.storage_zone,
+              expiration_date = EXCLUDED.expiration_date,
+              barcode = EXCLUDED.barcode,
+              updated_at = EXCLUDED.updated_at,
+              deleted_at = EXCLUDED.deleted_at;
+          `;
+        }
+        continue;
+      }
+
+      if (entityType === 'mealPlan') {
+        const existingM = await sql`SELECT updated_at FROM meal_plans WHERE id = ${entityId}`;
+        const existingMAt = existingM.length > 0 ? Number(existingM[0].updated_at) : 0;
+        if (incomingUpdated >= existingMAt) {
+          await sql`
+            INSERT INTO meal_plans (
+              id, household_id, recipe_id, custom_title, date, slot_type, servings, updated_at, deleted_at
+            ) VALUES (
+              ${entityId}, ${householdId}, ${p.recipeId || null}, ${p.customTitle || null},
+              ${p.date || ''}, ${p.slotType || 'dinner'}, ${p.servings || 4},
+              ${incomingUpdated}, ${p.deletedAt || null}
+            )
+            ON CONFLICT (id) DO UPDATE SET
+              household_id = EXCLUDED.household_id,
+              recipe_id = EXCLUDED.recipe_id,
+              custom_title = EXCLUDED.custom_title,
+              date = EXCLUDED.date,
+              slot_type = EXCLUDED.slot_type,
+              servings = EXCLUDED.servings,
+              updated_at = EXCLUDED.updated_at,
+              deleted_at = EXCLUDED.deleted_at;
+          `;
+        }
+        continue;
+      }
 
       const existing = await sql`SELECT updated_at FROM recipes WHERE id = ${entityId}`;
       const existingUpdatedAt = existing.length > 0 ? Number(existing[0].updated_at) : 0;
@@ -133,9 +257,63 @@ module.exports = async function handler(req, res) {
       deletedAt: r.deleted_at ? Number(r.deleted_at) : null,
     }));
 
+    const groceryRows = await sql`
+      SELECT * FROM grocery_items
+      WHERE household_id = ${householdId} AND updated_at > ${lastSyncAt};
+    `;
+    const groceries = groceryRows.map((r) => ({
+      id: r.id,
+      householdId: r.household_id,
+      recipeId: r.recipe_id,
+      name: r.name,
+      quantity: r.quantity != null ? Number(r.quantity) : 1,
+      unit: r.unit,
+      aisle: r.aisle,
+      isChecked: r.is_checked,
+      sortOrder: r.sort_order,
+      updatedAt: Number(r.updated_at),
+      deletedAt: r.deleted_at ? Number(r.deleted_at) : null,
+    }));
+
+    const pantryRows = await sql`
+      SELECT * FROM pantry_items
+      WHERE household_id = ${householdId} AND updated_at > ${lastSyncAt};
+    `;
+    const pantryItems = pantryRows.map((r) => ({
+      id: r.id,
+      householdId: r.household_id,
+      name: r.name,
+      quantity: r.quantity != null ? Number(r.quantity) : 1,
+      unit: r.unit,
+      storageZone: r.storage_zone,
+      expirationDate: r.expiration_date,
+      barcode: r.barcode,
+      updatedAt: Number(r.updated_at),
+      deletedAt: r.deleted_at ? Number(r.deleted_at) : null,
+    }));
+
+    const mealPlanRows = await sql`
+      SELECT * FROM meal_plans
+      WHERE household_id = ${householdId} AND updated_at > ${lastSyncAt};
+    `;
+    const mealPlans = mealPlanRows.map((r) => ({
+      id: r.id,
+      householdId: r.household_id,
+      recipeId: r.recipe_id,
+      customTitle: r.custom_title,
+      date: r.date,
+      slotType: r.slot_type,
+      servings: r.servings,
+      updatedAt: Number(r.updated_at),
+      deletedAt: r.deleted_at ? Number(r.deleted_at) : null,
+    }));
+
     return res.status(200).json({
       serverTime,
       recipes: deltaRecipes,
+      groceries,
+      pantryItems,
+      mealPlans,
       acknowledgedMutations: mutations.map((m) => m.mutationId).filter(Boolean),
     });
   } catch (err) {

@@ -95,6 +95,7 @@ class GroceryItems extends Table {
   TextColumn get unit => text()();
   TextColumn get aisle => text().withDefault(const Constant('Other'))();
   BoolColumn get isChecked => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   IntColumn get updatedAt => integer()();
   IntColumn get deletedAt => integer().nullable()();
 

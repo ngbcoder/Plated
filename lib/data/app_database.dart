@@ -34,21 +34,23 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.defaults() : super(driftDatabase(name: 'plated'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
-  /// Migration strategy (v1 baseline).
+  /// Migration strategy.
   ///
-  /// [onUpgrade] is intentionally a no-op while the schema is at version
-  /// 1. Before bumping [schemaVersion] past 1, add data-preserving steps
-  /// here (e.g. `if (from < 2) await m.addColumn(recipes, recipes.rating);`)
-  /// — never drop/recreate tables in an upgrade, local data is sacred.
+  /// v2 (M4): added `grocery_items.sort_order` for user-controlled
+  /// grocery ordering. Future schema changes add data-preserving steps
+  /// here (e.g. `if (from < 3) ...`) — never drop/recreate tables in an
+  /// upgrade, local data is sacred.
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
-      // No schema changes since v1 yet; add steps above when one lands.
+      if (from < 2) {
+        await m.addColumn(groceryItems, groceryItems.sortOrder);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

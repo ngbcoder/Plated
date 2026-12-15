@@ -139,6 +139,9 @@ class MealPlanDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(t) => OrderingTerm.asc(t.slotType)]))
           .watch();
 
+  Future<MealPlan?> itemById(String id) =>
+      (select(mealPlans)..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Future<int> insertMealPlan(MealPlansCompanion plan) =>
       into(mealPlans).insert(plan);
 
@@ -180,8 +183,21 @@ class PantryDao extends DatabaseAccessor<AppDatabase> with _$PantryDaoMixin {
     pantryItems,
   )..where((t) => t.barcode.equals(barcode))).getSingleOrNull();
 
+  Future<PantryItem?> itemById(String id) =>
+      (select(pantryItems)..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Future<int> insertPantryItem(PantryItemsCompanion item) =>
       into(pantryItems).insert(item);
+
+  Future<int> setQuantity(String id, double quantity) {
+    final timestamp = nowMs();
+    return (update(pantryItems)..where((t) => t.id.equals(id))).write(
+      PantryItemsCompanion(
+        quantity: Value(quantity),
+        updatedAt: Value(timestamp),
+      ),
+    );
+  }
 
   Future<int> softDelete(String id) {
     final timestamp = nowMs();
@@ -205,6 +221,7 @@ class GroceryDao extends DatabaseAccessor<AppDatabase> with _$GroceryDaoMixin {
             )
             ..orderBy([
               (t) => OrderingTerm.asc(t.aisle),
+              (t) => OrderingTerm.asc(t.sortOrder),
               (t) => OrderingTerm.asc(t.name),
             ]))
           .watch();
@@ -220,8 +237,21 @@ class GroceryDao extends DatabaseAccessor<AppDatabase> with _$GroceryDaoMixin {
             ..orderBy([(t) => OrderingTerm.asc(t.name)]))
           .watch();
 
+  Future<GroceryItem?> itemById(String id) =>
+      (select(groceryItems)..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Future<int> insertGroceryItem(GroceryItemsCompanion item) =>
       into(groceryItems).insert(item);
+
+  Future<int> setSortOrder(String id, int sortOrder) {
+    final timestamp = nowMs();
+    return (update(groceryItems)..where((t) => t.id.equals(id))).write(
+      GroceryItemsCompanion(
+        sortOrder: Value(sortOrder),
+        updatedAt: Value(timestamp),
+      ),
+    );
+  }
 
   Future<int> setChecked(String id, bool checked) {
     final timestamp = nowMs();
