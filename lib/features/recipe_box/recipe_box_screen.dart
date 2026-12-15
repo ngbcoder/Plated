@@ -16,8 +16,8 @@ import 'fuzzy_duplicates.dart';
 import 'recipe_detail_screen.dart';
 import 'recipe_summary.dart';
 
-/// Recipe Box destination: searchable catalog with cookbook strip,
-/// featured carousel, and recipe list. Populated from SQLite database.
+/// Recipe Box destination: searchable catalog with cookbook strip
+/// and recipe list. Populated from SQLite database.
 class RecipeBoxScreen extends ConsumerStatefulWidget {
   const RecipeBoxScreen({super.key});
 
@@ -139,11 +139,6 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
       );
     }).toList();
 
-    final featuredList = summaries
-        .where((r) => r.isFavorite || r.rating >= 4.0)
-        .take(3)
-        .toList();
-
     final duplicateCount = FuzzyDuplicates.findProbableDuplicatePairs(
       recipesList.map(RecipeDuplicateCandidate.fromRecipe),
     ).where((p) => !_dismissedDuplicatePairs.contains(p.key)).length;
@@ -171,16 +166,6 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
                 ),
               ),
               SliverToBoxAdapter(child: _cookbooks(context, cookbookSummaries)),
-            ],
-            if (featuredList.isNotEmpty) ...[
-              SliverToBoxAdapter(
-                child: _sectionHead(
-                  context,
-                  "Tonight's pick",
-                  '1 / ${featuredList.length}',
-                ),
-              ),
-              SliverToBoxAdapter(child: _featured(context, featuredList)),
             ],
             SliverToBoxAdapter(
               child: _sectionHead(context, 'Recent recipes', 'SORT'),
@@ -460,129 +445,6 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
                     '${cookbook.recipeCount} recipe${cookbook.recipeCount == 1 ? '' : 's'}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _featured(BuildContext context, List<RecipeSummary> featured) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return SizedBox(
-      height: 214,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        itemCount: featured.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final recipe = featured[index];
-          final hasPhoto =
-              recipe.photoPath != null && File(recipe.photoPath!).existsSync();
-
-          return Container(
-            width: 300,
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLowest,
-              borderRadius: PlatedShapes.heroBorderRadius,
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        RecipeDetailScreen(recipeId: recipe.id),
-                  ),
-                );
-              },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    height: 108,
-                    decoration: BoxDecoration(
-                      image: hasPhoto
-                          ? DecorationImage(
-                              image: FileImage(File(recipe.photoPath!)),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                      gradient: hasPhoto
-                          ? null
-                          : LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color(recipe.gradientStart),
-                                Color(recipe.gradientEnd),
-                              ],
-                            ),
-                    ),
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 0, 0),
-                        child: Chip(
-                          label: const Text('Featured'),
-                          labelStyle: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.0,
-                          ),
-                          backgroundColor: scheme.surface.withValues(
-                            alpha: 0.9,
-                          ),
-                          side: BorderSide.none,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          recipe.title,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontSize: 20,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${recipe.totalMinutes} min \u00b7 ${recipe.servings} servings \u00b7 ${recipe.cookbook}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    RecipeDetailScreen(recipeId: recipe.id),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.play_arrow, size: 16),
-                          label: const Text('Start Cook Mode'),
-                          style: FilledButton.styleFrom(
-                            shape: const StadiumBorder(),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ],

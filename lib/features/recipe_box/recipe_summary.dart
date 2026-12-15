@@ -1,7 +1,7 @@
 /// Filter chips on the Recipe Box screen.
 enum RecipeFilter { all, favorites, under30Min, pantryMatch }
 
-/// Display-ready recipe data for list/hero cards. Pure Dart (no Flutter
+/// Display-ready recipe data for recipe cards. Pure Dart (no Flutter
 /// types) so filtering can be unit tested without widget bindings;
 /// color values are raw ARGB ints converted at the widget layer.
 class RecipeSummary {
@@ -149,5 +149,4 @@ List<RecipeSummary> filterRecipes(
 }
 
 const List<RecipeSummary> initialRecipes = [];
-const List<RecipeSummary> initialFeatured = [];
 const List<CookbookSummary> initialCookbooks = [];

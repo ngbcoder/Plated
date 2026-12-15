@@ -40,7 +40,6 @@ void main() {
 
   test('starts empty on a fresh install', () {
     expect(initialRecipes, isEmpty);
-    expect(initialFeatured, isEmpty);
     expect(initialCookbooks, isEmpty);
   });
 
