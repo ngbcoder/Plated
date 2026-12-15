@@ -174,6 +174,19 @@ class WhisperPackService {
     }
   }
 
+  /// Deletes all downloaded pack files and releases the recognizer.
+  Future<void> deletePack() async {
+    dispose();
+    final dir = await packDirectory();
+    await for (final entity in dir.list()) {
+      try {
+        await entity.delete(recursive: true);
+      } catch (_) {
+        // Best-effort cleanup.
+      }
+    }
+  }
+
   void dispose() {
     _recognizer?.free();
     _recognizer = null;

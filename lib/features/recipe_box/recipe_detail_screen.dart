@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../data/app_database.dart';
 import '../../data/database_provider.dart';
@@ -50,6 +52,40 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       ),
     );
     PlatedHaptics.checkboxToggle();
+  }
+
+  Future<void> _shareRecipe(Recipe recipe) async {
+    final url = recipe.sourceUrl?.trim() ?? '';
+    String text;
+    if (url.isNotEmpty) {
+      text = '${recipe.title}\n\n$url';
+    } else {
+      List<String> lines = const [];
+      try {
+        final decoded = json.decode(recipe.ingredientsJson);
+        if (decoded is List) {
+          lines = decoded.map((e) => e.toString()).toList();
+        }
+      } catch (_) {}
+      text = lines.isEmpty
+          ? recipe.title
+          : '${recipe.title}\n\n${lines.take(8).join('\n')}';
+    }
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: recipe.title),
+      );
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Recipe copied to clipboard'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _openEditor(Recipe recipe) async {
@@ -178,6 +214,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   ),
                 ),
                 actions: [
+                  IconButton(
+                    icon: const Icon(Icons.share_outlined, color: Colors.white),
+                    tooltip: 'Share recipe',
+                    onPressed: () => _shareRecipe(recipe),
+                  ),
                   IconButton(
                     icon: const Icon(Icons.edit_outlined, color: Colors.white),
                     tooltip: 'Edit recipe',

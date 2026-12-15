@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database_provider.dart';
@@ -8,11 +9,13 @@ import '../../data/sync_service.dart';
 import '../../theme/app_motion.dart';
 import 'auth_screen.dart';
 import 'auth_service.dart';
+import '../../theme/theme_provider.dart';
 import 'household_manager.dart';
 import 'household_service.dart';
 import 'invite_link.dart';
 import 'sync_config.dart';
 import 'sync_onboarding_screen.dart';
+import '../recipe_box/whisper_pack_service.dart';
 
 class HouseholdScreen extends ConsumerStatefulWidget {
   const HouseholdScreen({super.key});
@@ -27,12 +30,15 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
   bool _isSyncing = false;
   bool _isGeneratingCode = false;
   bool _isJoining = false;
+  bool? _voicePackDownloaded;
+  bool _voicePackBusy = false;
   String? _joinError;
   final TextEditingController _joinController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    _loadVoicePackStatus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ref.read(authUserProvider) != null) {
         _generateCode();
@@ -182,6 +188,106 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     }
   }
 
+  Future<void> _loadVoicePackStatus() async {
+    final downloaded = await ref
+        .read(whisperPackServiceProvider)
+        .isDownloaded();
+    if (mounted) setState(() => _voicePackDownloaded = downloaded);
+  }
+
+  Future<void> _downloadVoicePack() async {
+    if (_voicePackBusy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Download voice pack?'),
+        content: const Text(
+          'Hands-free voice control uses an on-device Whisper model '
+          '(about 153 MB, one-time download; Wi-Fi recommended). '
+          'Audio never leaves your phone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Download'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _voicePackBusy = true);
+    final progress = ValueNotifier<double>(0);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final dialogFuture = showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Downloading voice pack…'),
+        content: ValueListenableBuilder<double>(
+          valueListenable: progress,
+          builder: (context, value, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LinearProgressIndicator(value: value),
+              const SizedBox(height: 12),
+              Text('${(value * 100).round()}% of 153 MB'),
+            ],
+          ),
+        ),
+      ),
+    );
+    try {
+      await ref
+          .read(whisperPackServiceProvider)
+          .download(onProgress: (value) => progress.value = value);
+      if (mounted) navigator.pop();
+      await dialogFuture;
+      if (mounted) setState(() => _voicePackDownloaded = true);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Voice pack downloaded.')),
+      );
+    } catch (e) {
+      if (mounted) navigator.pop();
+      await dialogFuture;
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Voice pack download failed: $e')),
+        );
+      }
+    } finally {
+      progress.dispose();
+      if (mounted) setState(() => _voicePackBusy = false);
+    }
+  }
+
+  Future<void> _deleteVoicePack() async {
+    await ref.read(whisperPackServiceProvider).deletePack();
+    if (!mounted) return;
+    setState(() => _voicePackDownloaded = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Voice pack deleted.')));
+  }
+
+  Widget _sectionHeader(String label, ThemeData theme, ColorScheme scheme) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        label,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: scheme.onSurfaceVariant,
+          letterSpacing: 1.2,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
   Future<void> _syncNow() async {
     if (ref.read(authUserProvider) == null) {
       Navigator.of(context)
@@ -211,7 +317,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     }
   }
 
-  void _copyInviteLink() {
+  Future<void> _shareInviteLink() async {
     final code = _inviteCode;
     final link =
         _inviteLink ??
@@ -220,14 +326,25 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
       _generateCode();
       return;
     }
-    Clipboard.setData(ClipboardData(text: link));
     PlatedHaptics.checkboxToggle();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Invite link copied to clipboard!'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: 'Join my Plated household: $link',
+          subject: 'Join my Plated household',
+        ),
+      );
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: link));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invite link copied to clipboard!'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -247,12 +364,15 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final syncUrl = ref.watch(syncConfigProvider);
     final authUser = ref.watch(authUserProvider);
     final pendingInviteCode = ref.watch(pendingInviteCodeProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final dynamicColorEnabled = ref.watch(dynamicColorProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Family Household & Sync')),
+      appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          _sectionHeader('HOUSEHOLD & SYNC', theme, scheme),
           // Household Card
           Container(
             padding: const EdgeInsets.all(20),
@@ -349,9 +469,9 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed: _copyInviteLink,
-                    icon: const Icon(Icons.link),
-                    label: const Text('Copy Invite Link'),
+                    onPressed: _shareInviteLink,
+                    icon: const Icon(Icons.share_outlined),
+                    label: const Text('Share Invite Link'),
                     style: FilledButton.styleFrom(shape: const StadiumBorder()),
                   ),
                 ),
@@ -418,6 +538,40 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
 
           const SizedBox(height: 24),
 
+          // Current Household Tile
+          ListTile(
+            leading: Icon(Icons.home_outlined, color: scheme.primary),
+            title: const Text('Current household'),
+            subtitle: Text(householdId),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            tileColor: scheme.surfaceContainerLowest,
+            trailing:
+                householdId == CurrentHouseholdIdNotifier.defaultHouseholdId
+                ? null
+                : TextButton(
+                    onPressed: () async {
+                      await ref
+                          .read(currentHouseholdIdProvider.notifier)
+                          .setHouseholdId(
+                            CurrentHouseholdIdNotifier.defaultHouseholdId,
+                          );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Switched to default household.'),
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text('Leave'),
+                  ),
+          ),
+
+          const SizedBox(height: 24),
+
           // Vercel Sync Domain Config Tile
           ListTile(
             leading: CircleAvatar(
@@ -442,6 +596,8 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
           ),
 
           const SizedBox(height: 24),
+
+          _sectionHeader('ACCOUNT', theme, scheme),
 
           // Plated Account Tile
           ListTile(
@@ -479,6 +635,55 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                     );
                   }
                 : null,
+          ),
+
+          const SizedBox(height: 24),
+
+          _sectionHeader('APPEARANCE', theme, scheme),
+
+          for (final (mode, label, icon) in [
+            (ThemeMode.system, 'System', Icons.brightness_auto_outlined),
+            (ThemeMode.light, 'Light', Icons.light_mode_outlined),
+            (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+          ])
+            ListTile(
+              leading: Icon(icon, color: scheme.primary),
+              title: Text(label),
+              subtitle: Text(
+                mode == ThemeMode.system
+                    ? 'Follow the device setting'
+                    : mode == ThemeMode.light
+                    ? 'Always use the light theme'
+                    : 'Always use the dark theme',
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              tileColor: scheme.surfaceContainerLowest,
+              trailing: themeMode == mode
+                  ? Icon(Icons.check, color: scheme.primary)
+                  : null,
+              onTap: () {
+                ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                PlatedHaptics.checkboxToggle();
+              },
+            ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            title: const Text('Dynamic color'),
+            subtitle: const Text(
+              'Use your device wallpaper colors (Android Monet). '
+              'Off keeps the Plated culinary palette.',
+            ),
+            value: dynamicColorEnabled,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            tileColor: scheme.surfaceContainerLowest,
+            onChanged: (enabled) =>
+                ref.read(dynamicColorProvider.notifier).setEnabled(enabled),
           ),
 
           if (pendingInviteCode != null) ...[
@@ -582,13 +787,51 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
 
           const SizedBox(height: 24),
 
-          // Members List
-          Text('Household Members', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 12),
+          _sectionHeader('VOICE', theme, scheme),
+
           ListTile(
-            leading: const CircleAvatar(child: Text('JD')),
-            title: const Text('John Doe (You)'),
-            subtitle: const Text('Admin \u00b7 Joined today'),
+            leading: Icon(Icons.mic_outlined, color: scheme.primary),
+            title: const Text('Voice control pack (Whisper)'),
+            subtitle: Text(
+              _voicePackDownloaded == null
+                  ? 'Checking…'
+                  : _voicePackDownloaded!
+                  ? 'Downloaded · on-device speech recognition'
+                  : 'Not downloaded · about 153 MB',
+            ),
+            trailing: _voicePackBusy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : (_voicePackDownloaded ?? false)
+                ? TextButton(
+                    onPressed: _deleteVoicePack,
+                    child: const Text('Delete'),
+                  )
+                : FilledButton.tonal(
+                    onPressed: _downloadVoicePack,
+                    child: const Text('Download'),
+                  ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            tileColor: scheme.surfaceContainerLowest,
+          ),
+
+          const SizedBox(height: 24),
+
+          _sectionHeader('ABOUT', theme, scheme),
+
+          ListTile(
+            leading: Icon(Icons.info_outline, color: scheme.primary),
+            title: const Text('Plated'),
+            subtitle: const Text(
+              'Offline-first family recipe box\n'
+              'Sync backend: platedapp.vercel.app',
+            ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: BorderSide(color: scheme.outlineVariant),

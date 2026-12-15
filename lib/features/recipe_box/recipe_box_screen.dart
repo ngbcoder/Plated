@@ -255,11 +255,10 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
             child: CircleAvatar(
               radius: 20,
               backgroundColor: theme.colorScheme.secondary,
-              child: Text(
-                'JD',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.onSecondary,
-                ),
+              child: Icon(
+                Icons.settings_outlined,
+                color: theme.colorScheme.onSecondary,
+                size: 20,
               ),
             ),
           ),

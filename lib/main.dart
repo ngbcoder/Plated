@@ -25,7 +25,7 @@ class App extends ConsumerWidget {
       title: 'Plated',
       theme: themes.light,
       darkTheme: themes.dark,
-      themeMode: ThemeMode.system,
+      themeMode: ref.watch(themeModeProvider),
       home: const InviteLinkGate(child: SyncOnboardingScreen()),
     );
   }
