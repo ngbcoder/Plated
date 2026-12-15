@@ -157,10 +157,10 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ## Milestone 3 — Phase 3: Family Sync & Multi-Tenant Backend
 
 ### 3.1 Edge infrastructure
-- [ ] Vercel serverless project (TypeScript)
-- [ ] Provision Upstash Redis
-- [ ] JWT auth guard (Supabase or Firebase Auth)
-- [ ] Upstash Ratelimit guard (100 req/min, IP + user identity)
+- [x] Vercel serverless project (TypeScript)
+- [x] Provision Upstash Redis
+- [x] JWT auth guard (Supabase or Firebase Auth)
+- [x] Upstash Ratelimit guard (100 req/min, IP + user identity)
 
 ### 3.2 Household model
 - [x] Redis key layout (`household:{id}:meta`, `:members`, `:recipes`, `:grocery`, `:pantry`, `:meal_plans`)
@@ -275,5 +275,6 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.5:** Added local recipe detail view (`lib/features/recipe_box/recipe_detail_screen.dart`), pure Dart recipe scaling engine with fraction formatting (`recipe_scaler.dart`), photo header support, favorite toggle, interactive ingredient strikethrough, and step completion checklist.
 - **1.7:** Implemented Web Clipper (`lib/features/importer/web_clipper.dart`) for extracting `Schema.org/Recipe` JSON-LD graphs and OpenGraph microdata fallbacks from recipe URLs, with ISO 8601 duration parsing and UI integration in `import_dialog.dart`.
 - **1.8:** Implemented Paprika recipe importer (`lib/features/importer/paprika_importer.dart`) handling `.paprikarecipes` (ZIP) and `.paprikarecipe` (GZip/JSON) formats, human duration parsing, category-to-cookbook mapping, idempotent upserts by Paprika UID, import bottom sheet (`import_dialog.dart`), and reactive SQLite database stream binding to `RecipeBoxScreen`.
+- **3.1:** Implemented Vercel serverless TypeScript edge function (`edge/api/sync.ts`) with Upstash Redis storage, JWT Bearer token authentication guard (`jose`), and sliding window Upstash Ratelimit guard (100 req/min).
 - **3.2:** Implemented Family Household & Sync settings screen (`lib/features/sync/household_screen.dart`), 6-character alphanumeric invite code generator & sharing link utility (`household_manager.dart`), and outbox sync status monitoring wired into the profile header.
 - **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.
