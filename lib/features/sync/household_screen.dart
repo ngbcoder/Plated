@@ -84,6 +84,20 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     } on AuthException catch (e) {
       await ref.read(authUserProvider.notifier).signOut();
       if (mounted) messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } on HouseholdException catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              e.message.contains('Not a member')
+                  ? 'You are not a member of this household yet. '
+                        'Enter an invite code in the Join section below '
+                        'to join.'
+                  : 'Could not create an invite code: ${e.message}',
+            ),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         messenger.showSnackBar(
