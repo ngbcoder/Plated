@@ -1,6 +1,10 @@
 {
   "rewrites": [
     { "source": "/.well-known/assetlinks.json", "destination": "/api/assetlinks" },
-    { "source": "/join", "destination": "/api/join" }
+    { "source": "/join", "destination": "/api/join" },
+    {
+      "source": "/api/calendar/:householdId.ics",
+      "destination": "/api/calendar-feed?householdId=:householdId"
+    }
   ]
 }

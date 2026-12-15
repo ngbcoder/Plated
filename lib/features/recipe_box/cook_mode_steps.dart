@@ -77,7 +77,7 @@ class CookModeSteps {
     if (ratio == 1.0) return text;
     final pattern = RegExp(
       r'(\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?)\s*'
-      r'(cups?|tablespoons?|tbsp\.?|teaspoons?|tsp\.?|ounces?|oz\.?|pounds?|lbs?\.?|grams?|g\.?|kilograms?|kg\.?|milliliters?|ml\.?|liters?|litres?|pinch(?:es)?|cloves?|slices?|cans?|packages?|bunches?)\b',
+      r'(cups?|tablespoons?|tbsp\.?|teaspoons?|tsp\.?|ounces?|oz\.?|pounds?|lbs?\.?|grams?|g\.?|kilograms?|kg\.?|milliliters?|ml\.?|liters?|litres?|pinch(?:es)?|cloves?|slices?|cans?|packages?|bunch(?:es)?)\b',
       caseSensitive: false,
     );
     return text.replaceAllMapped(pattern, (match) {

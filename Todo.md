@@ -182,12 +182,12 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ## Milestone 4 — Phase 4: Pantry, Grocery & Meal Planner
 
 ### 4.1 Ingredient parsing
-- [ ] Natural-language tokenizer (quantity, unit, name, aisle)
-- [ ] Unit normalization (g, oz, ml, tbsp, cups)
-- [ ] Supermarket aisle mapping (Produce, Dairy, Baking, Meat, Canned Goods, Other)
+- [x] Natural-language tokenizer (quantity, unit, name, aisle) (`IngredientParser` in `lib/features/planning/ingredient_parser.dart`, built on `RecipeScaler.parse`)
+- [x] Unit normalization (g, oz, ml, tbsp, cups → canonical grams/milliliters/count units)
+- [x] Supermarket aisle mapping (Produce, Dairy, Baking, Meat, Canned Goods, Other)
 
 ### 4.2 Smart grocery list
-- [ ] Mathematical deduplication across recipes
+- [x] Mathematical deduplication across recipes (`GroceryListBuilder`: canonical-name grouping, quantities summed in canonical units)
 - [ ] Live multi-shopper sync (strike-through, reorder, append)
 - [ ] Grocery list UI grouped by aisle
 
@@ -201,7 +201,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Weekly/monthly drag-and-drop calendar grid
 - [ ] Four slots (Breakfast, Lunch, Dinner, Snacks)
 - [ ] Pantry-aware one-tap grocery compilation
-- [ ] `.ics` feed endpoint (`/api/calendar/:householdId.ics`)
+- [x] `.ics` feed endpoint (`/api/calendar/:householdId.ics`, rewritten to `edge/api/calendar-feed.js`; optional `?token=` JWT for feed clients that cannot send headers)
 - [ ] Google Calender integration (`google_calendar_api`)
 
 ---
@@ -297,3 +297,6 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **2.1:** Implemented Cook Mode step view (`CookModeScreen`): immersive full-screen step cards, serving-scaled plain-language steps, step-scoped ingredient strikethrough, swipe + large tap-zone navigation, exit retaining the current step.
 - **2.2:** Implemented inline timers: regex duration extraction with tappable tokens, Android exact alarms + foreground service for guaranteed delivery, named/persisted timers (`CookTimerNotifier`).
 - **2.3:** Implemented voice & display controls: `wakelock_plus` during cooking, `flutter_tts` narration (manual + auto-read), continuous on-device Whisper STT (sherpa-onnx, downloadable ~153 MB pack) with next/previous/read-ingredients/set-timer macros. **Milestone 2 complete.**
+- **4.1:** Implemented ingredient tokenizer with unit normalization to canonical g/ml/count units and six-aisle supermarket mapping (`IngredientParser`).
+- **4.2:** Implemented grocery mathematical deduplication across recipes (`GroceryListBuilder` sums canonical quantities; UI/sync wiring follows).
+- **4.4:** Implemented `.ics` meal-plan feed endpoint (`/api/calendar/:householdId.ics` → `edge/api/calendar-feed.js`).
