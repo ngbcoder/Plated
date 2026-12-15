@@ -24,7 +24,7 @@ class SyncConfigNotifier extends Notifier<String> {
   }
 
   Future<void> setUrl(String url) async {
-    final cleaned = url.trim();
+    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
     final finalUrl = cleaned.endsWith('/api/sync')
         ? cleaned
         : '$cleaned/api/sync';
