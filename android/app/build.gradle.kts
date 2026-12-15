@@ -26,7 +26,9 @@ if (hasReleaseSigning) {
 
 android {
     namespace = "com.hoid.plated"
-    compileSdk = flutter.compileSdkVersion
+    // receive_sharing_intent 1.9 declares compileSdk 37 (AAR metadata check
+    // fails below that); keep Flutter's default when a future Flutter raises it.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

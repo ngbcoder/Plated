@@ -60,6 +60,13 @@ jobs:
       - name: Test
         run: flutter test
 
+      # The app compiles against SDK 37 (receive_sharing_intent 1.9); make
+      # sure that platform is present instead of relying on AGP auto-download.
+      - name: Install Android 37 platform
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-37 build-tools;37.0.0
+
       - name: Build release APK
         env:
           PLATED_KEYSTORE_PASSWORD: ${{ secrets.PLATED_KEYSTORE_PASSWORD }}
