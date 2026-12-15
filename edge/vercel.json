@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/.well-known/assetlinks.json", "destination": "/api/assetlinks" }
+    { "source": "/.well-known/assetlinks.json", "destination": "/api/assetlinks" },
+    { "source": "/join", "destination": "/api/join" }
   ]
 }
