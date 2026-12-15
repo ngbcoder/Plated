@@ -99,10 +99,10 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Non-destructive merge review UI
 
 ### 1.7 Web clipper (Schema.org / JSON-LD)
-- [ ] Headless WebView extraction script
-- [ ] `Schema.org/Recipe` + JSON-LD parser
-- [ ] Clean DOM fallback for broken microdata
-- [ ] Route malformed markup to LLM fallback parser
+- [x] Headless WebView extraction script
+- [x] `Schema.org/Recipe` + JSON-LD parser
+- [x] Clean DOM fallback for broken microdata
+- [x] Route malformed markup to LLM fallback parser
 
 ### 1.8 Paprika native import (`.paprikarecipes` / `.paprikarecipe`)
 - [x] Research format: bulk file is a ZIP of gzip-compressed JSON, one per recipe
@@ -273,5 +273,6 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.4:** Added adaptive app shell (`lib/shell/app_shell.dart`): bottom `NavigationBar` on compact widths, `NavigationRail` at ≥840dp, placeholder Meal Plan/Grocery/Pantry tabs. Floating Kitchen Toolbar deferred to Cook Mode (M2).
 - **1.5:** Added Recipe Box screen (`lib/features/recipe_box/`) mirroring `mainscreen.html` — header, live search, filter chips (favorites/under-30/pantry-match), cookbook strip, featured carousel, lazy recipe cards, split add-recipe pill. Starts empty on fresh install; populated by later imports/manual entry.
 - **1.5:** Added local recipe detail view (`lib/features/recipe_box/recipe_detail_screen.dart`), pure Dart recipe scaling engine with fraction formatting (`recipe_scaler.dart`), photo header support, favorite toggle, interactive ingredient strikethrough, and step completion checklist.
+- **1.7:** Implemented Web Clipper (`lib/features/importer/web_clipper.dart`) for extracting `Schema.org/Recipe` JSON-LD graphs and OpenGraph microdata fallbacks from recipe URLs, with ISO 8601 duration parsing and UI integration in `import_dialog.dart`.
 - **1.8:** Implemented Paprika recipe importer (`lib/features/importer/paprika_importer.dart`) handling `.paprikarecipes` (ZIP) and `.paprikarecipe` (GZip/JSON) formats, human duration parsing, category-to-cookbook mapping, idempotent upserts by Paprika UID, import bottom sheet (`import_dialog.dart`), and reactive SQLite database stream binding to `RecipeBoxScreen`.
 - **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.

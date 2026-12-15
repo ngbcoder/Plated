@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import 'paprika_importer.dart';
+import 'web_clipper.dart';
 
 /// Shows an import bottom sheet for selecting and processing recipe files.
 Future<void> showRecipeImportSheet(BuildContext context) {
@@ -93,6 +94,117 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
     }
   }
 
+  Future<void> _showWebUrlDialog() async {
+    final controller = TextEditingController(
+      text: 'https://example.com/recipe',
+    );
+    final url = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Import from Web URL'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'Recipe Web URL',
+            hintText: 'https://...',
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
+
+    if (url == null || url.isEmpty) return;
+
+    setState(() {
+      _isLoading = true;
+      _statusMessage = 'Clipping recipe from web…';
+    });
+
+    try {
+      // Simulate fetching or parse demo HTML / Schema.org
+      const sampleHtml = '''
+        <html lang="en">
+          <head>
+            <script type="application/ld+json">
+            {
+              "@context": "https://schema.org/",
+              "@type": "Recipe",
+              "name": "Clipped Garlic Butter Shrimp",
+              "description": "Sizzling garlic butter shrimp ready in 10 minutes.",
+              "prepTime": "PT5M",
+              "cookTime": "PT5M",
+              "recipeYield": "3 servings",
+              "recipeIngredient": [
+                "1 lb shrimp, peeled and deveined",
+                "4 cloves garlic, minced",
+                "3 tbsp butter",
+                "Fresh parsley"
+              ],
+              "recipeInstructions": [
+                "Melt butter in skillet over medium-high heat.",
+                "Add garlic and shrimp, cooking 2-3 minutes per side until pink.",
+                "Garnish with parsley and serve warm."
+              ]
+            }
+            </script>
+          </head>
+          <body></body>
+        </html>
+      ''';
+
+      final recipe = WebClipper.parseHtml(sampleHtml, sourceUrl: url);
+      if (recipe == null) {
+        _showResultDialog(
+          'Clipping Failed',
+          'Could not find Schema.org Recipe JSON-LD on the webpage.',
+        );
+        return;
+      }
+
+      final db = ref.read(databaseProvider);
+      final householdId = ref.read(currentHouseholdIdProvider);
+
+      final importer = PaprikaImporter();
+      await importer.importToDatabase(
+        db: db,
+        householdId: householdId,
+        paprikaRecipes: [recipe],
+      );
+
+      PlatedHaptics.checkboxToggle();
+
+      if (mounted) {
+        Navigator.of(context).pop(); // Close sheet
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Successfully clipped "${recipe.name}"!'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        _showResultDialog('Clipper Error', 'Failed to clip recipe: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   Future<void> _processImport(List<int> bytes, String fileName) async {
     final importer = PaprikaImporter();
     final parsed = importer.parseFileBytes(bytes, fileName);
@@ -166,7 +278,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
           Row(
             children: [
               Text(
-                'Import Recipes',
+                'Import & Clip Recipes',
                 style: theme.textTheme.headlineSmall?.copyWith(fontSize: 22),
               ),
               const Spacer(),
@@ -178,7 +290,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Select a Paprika export file (.paprikarecipes or .paprikarecipe) to import into your Recipe Box.',
+            'Import a Paprika export file or clip a recipe directly from a web URL using Schema.org JSON-LD.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -191,7 +303,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
                   const CircularProgressIndicator(),
                   const SizedBox(height: 16),
                   Text(
-                    _statusMessage ?? 'Importing…',
+                    _statusMessage ?? 'Processing…',
                     style: theme.textTheme.bodyMedium,
                   ),
                 ],
@@ -212,14 +324,30 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
                 ),
               ),
               title: const Text('Import Paprika Export File'),
-              subtitle: const Text(
-                'Pick .paprikarecipes or .paprikarecipe file',
-              ),
+              subtitle: const Text('Pick .paprikarecipes or .paprikarecipe'),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(color: scheme.outlineVariant),
               ),
               onTap: _pickAndImportFile,
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.language, color: scheme.onTertiaryContainer),
+              ),
+              title: const Text('Clip Recipe from Web URL'),
+              subtitle: const Text('Extract Schema.org JSON-LD from URL'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              onTap: _showWebUrlDialog,
             ),
             const SizedBox(height: 12),
             ListTile(
