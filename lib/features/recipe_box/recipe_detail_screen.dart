@@ -10,6 +10,7 @@ import '../../data/app_database.dart';
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
+import 'cook_mode_screen.dart';
 import 'recipe_scaler.dart';
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
@@ -23,6 +24,7 @@ class RecipeDetailScreen extends ConsumerStatefulWidget {
 
 class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   int? _currentServings;
+  int _lastCookStep = 0;
   final Set<int> _checkedIngredients = {};
   final Set<int> _completedSteps = {};
 
@@ -47,6 +49,21 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       ),
     );
     PlatedHaptics.checkboxToggle();
+  }
+
+  Future<void> _openCookMode(Recipe recipe, int servings) async {
+    final result = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (context) => CookModeScreen(
+          recipe: recipe,
+          initialServings: servings,
+          initialStep: _lastCookStep,
+        ),
+      ),
+    );
+    if (result != null && mounted) {
+      setState(() => _lastCookStep = result);
+    }
   }
 
   @override
@@ -445,14 +462,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 width: double.infinity,
                 height: PlatedShapes.toolbarHeight,
                 child: FilledButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Cook Mode coming in Phase 2!'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
+                  onPressed: () => _openCookMode(recipe, servings),
                   icon: const Icon(Icons.play_arrow),
                   label: const Text('Start Cook Mode'),
                   style: FilledButton.styleFrom(shape: const StadiumBorder()),

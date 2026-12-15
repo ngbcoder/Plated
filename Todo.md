@@ -127,30 +127,30 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ## Milestone 2 — Phase 2: Hands-Free Cook Mode
 
 ### 2.1 Step view
-- [ ] Full-screen M3 Expressive step cards
-- [ ] Immersive guided view: entering Cook Mode hides system bars and takes over the whole screen
-- [ ] One plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), split from recipe instruction text and serving-scaled
-- [ ] High-contrast 18sp step typography
-- [ ] Step counter / progress indicator (e.g. "Step 2 of 5")
-- [ ] Step-scoped ingredient strikethrough
-- [ ] Forward/back gesture mechanics
-- [ ] Large tap zones (right = next step, left = previous) in addition to swipes, for wet/messy hands
-- [ ] Pause/exit affordance returning to the recipe while retaining the current step
+- [x] Full-screen M3 Expressive step cards (`CookModeScreen` PageView)
+- [x] Immersive guided view: entering Cook Mode hides system bars and takes over the whole screen (`SystemChrome` immersiveSticky, restored on dispose)
+- [x] One plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), split from recipe instruction text and serving-scaled (`CookModeSteps.splitSteps` + in-step quantity scaling)
+- [x] High-contrast 18sp step typography (26sp semibold step text)
+- [x] Step counter / progress indicator (e.g. "Step 2 of 5" + linear progress)
+- [x] Step-scoped ingredient strikethrough (ingredients referenced by each step, tap to strike)
+- [x] Forward/back gesture mechanics (PageView swipe)
+- [x] Large tap zones (right = next step, left = previous) in addition to swipes, for wet/messy hands
+- [x] Pause/exit affordance returning to the recipe while retaining the current step (pops index; detail screen resumes there)
 
 ### 2.2 Inline timers
-- [ ] Regex duration extraction from instruction text ("12 minutes", "1 hour")
-- [ ] Matched tokens become interactive links
-- [ ] Android Exact Alarm integration (`AlarmManager`)
-- [ ] Foreground service for guaranteed delivery
-- [ ] Named timers (recipe name + step context)
+- [x] Regex duration extraction from instruction text ("12 minutes", "1 hour", ranges, combined h+m) (`TimerTextParser`)
+- [x] Matched tokens become interactive links (tappable underlined spans in Cook Mode)
+- [x] Android Exact Alarm integration (`AlarmManager` `setExactAndAllowWhileIdle` via `plated/timers` MethodChannel; falls back to inexact if exact-alarm permission is not granted)
+- [x] Foreground service for guaranteed delivery (`TimerForegroundService` specialUse keeps the process alive; `TimerAlarmReceiver` posts the due notification and stops it)
+- [x] Named timers (recipe name + step context: "Pasta · Step 2"; persisted, cancellable from Cook Mode chips)
 
 ### 2.3 Voice & display controls
-- [ ] Wakelock binding (`wakelock_plus`) during active cooking
-- [ ] TTS step narration
-- [ ] Continuous STT listener
-- [ ] Voice macros: "Next step" / "Previous step"
-- [ ] Voice macro: "Read ingredients"
-- [ ] Voice macro: "Set timer for X minutes"
+- [x] Wakelock binding (`wakelock_plus`) during active cooking (enabled on Cook Mode enter, disabled on exit)
+- [x] TTS step narration (`flutter_tts` platform synth; read-aloud button + auto-read toggle)
+- [x] Continuous STT listener (on-device Whisper via sherpa-onnx: ~153 MB int8 pack downloaded on demand with size/SHA-256 verification, 3s PCM windows via `record` package; chosen over platform STT and over bundling models in the APK)
+- [x] Voice macros: "Next step" / "Previous step"
+- [x] Voice macro: "Read ingredients"
+- [x] Voice macro: "Set timer for X minutes" (parser shared with inline timer extraction)
 
 ---
 
@@ -294,3 +294,6 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **3.2:** Implemented server-side household invites and membership authorization (`POST /api/household/invite` + `/api/household/join`, Neon `household_invites`/`household_members`, hashed single-use 48h codes, membership enforced in `/api/sync`); app mints codes from the server, redeems codes from the join field or an invite link, persists the joined household, and full-syncs from `lastSyncAt: 0`.
 - **1.2:** Defined the v1 migration strategy in `AppDatabase` (`onCreate` + documented `onUpgrade` hook + `PRAGMA foreign_keys = ON` in `beforeOpen`); concrete steps land with the first post-v1 schema change.
 - **1.6:** Implemented fuzzy duplicate detection (accent-folded normalized titles + Levenshtein, canonical ingredient sets + Jaccard, 80% combined threshold) with a non-destructive merge review screen; merges soft-delete the duplicate and enqueue sync mutations. **Milestone 1 complete.**
+- **2.1:** Implemented Cook Mode step view (`CookModeScreen`): immersive full-screen step cards, serving-scaled plain-language steps, step-scoped ingredient strikethrough, swipe + large tap-zone navigation, exit retaining the current step.
+- **2.2:** Implemented inline timers: regex duration extraction with tappable tokens, Android exact alarms + foreground service for guaranteed delivery, named/persisted timers (`CookTimerNotifier`).
+- **2.3:** Implemented voice & display controls: `wakelock_plus` during cooking, `flutter_tts` narration (manual + auto-read), continuous on-device Whisper STT (sherpa-onnx, downloadable ~153 MB pack) with next/previous/read-ingredients/set-timer macros. **Milestone 2 complete.**
