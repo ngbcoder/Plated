@@ -1,14 +1,17 @@
-import { Redis } from '@upstash/redis';
+import { neon } from '@neondatabase/serverless';
 import { Ratelimit } from '@upstash/ratelimit';
+import { Redis } from '@upstash/redis';
 import { jwtVerify, createRemoteJWKSet } from 'jose';
 
-// Initialize Upstash Redis client
+// Initialize Neon Postgres client
+const sql = neon(process.env.DATABASE_URL || '');
+
+// Initialize Upstash Redis for Rate Limiting
 const redis = new Redis({
   url: process.env.UPSTASH_REDIS_REST_URL || '',
   token: process.env.UPSTASH_REDIS_REST_TOKEN || '',
 });
 
-// Rate limiter: 100 requests per 60 seconds per user
 const ratelimit = new Ratelimit({
   redis: redis,
   limiter: Ratelimit.slidingWindow(100, '60 s'),
@@ -16,7 +19,6 @@ const ratelimit = new Ratelimit({
   prefix: 'plated_ratelimit',
 });
 
-// Supabase / Firebase JWT public JWKS verification setup
 const JWKS_URL = process.env.JWT_JWKS_URL || 'https://your-auth-provider.com/.well-known/jwks.json';
 const JWKS = createRemoteJWKSet(new URL(JWKS_URL));
 
@@ -27,7 +29,6 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    // 1. JWT Authentication Guard
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({ error: 'Missing or invalid Authorization Bearer token' });
@@ -42,7 +43,6 @@ export default async function handler(req: any, res: any) {
       });
       userId = payload.sub || 'anonymous';
     } catch (authErr) {
-      // Allow local development fallback if configured
       if (process.env.NODE_ENV !== 'production' && token === 'dev-secret-token') {
         userId = 'dev-user';
       } else {
@@ -50,7 +50,6 @@ export default async function handler(req: any, res: any) {
       }
     }
 
-    // 2. Upstash Rate Limit Guard
     const { success, limit, remaining, reset } = await ratelimit.limit(userId);
     res.setHeader('X-RateLimit-Limit', limit.toString());
     res.setHeader('X-RateLimit-Remaining', remaining.toString());
@@ -60,7 +59,6 @@ export default async function handler(req: any, res: any) {
       return res.status(429).json({ error: 'Rate limit exceeded. Please try again later.' });
     }
 
-    // 3. Parse Request Body
     const { householdId, lastSyncAt = 0, mutations = [] } = req.body || {};
     if (!householdId) {
       return res.status(400).json({ error: 'Missing householdId in sync request' });
@@ -68,44 +66,91 @@ export default async function handler(req: any, res: any) {
 
     const serverTime = Date.now();
 
-    // 4. Process Client Outbox Mutations (Last-Write-Wins)
-    const householdRecipesKey = `household:${householdId}:recipes`;
+    // Ensure recipes table exists in Neon Postgres
+    await sql`
+      CREATE TABLE IF NOT EXISTS recipes (
+        id TEXT PRIMARY KEY,
+        household_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        cookbook_id TEXT,
+        servings INTEGER DEFAULT 4,
+        prep_time_minutes INTEGER DEFAULT 0,
+        cook_time_minutes INTEGER DEFAULT 0,
+        ingredients_json TEXT NOT NULL,
+        instructions_json TEXT NOT NULL,
+        notes TEXT,
+        source_url TEXT,
+        rating INTEGER DEFAULT 0,
+        is_favorite BOOLEAN DEFAULT FALSE,
+        updated_at BIGINT NOT NULL,
+        deleted_at BIGINT
+      );
+    `;
+
+    // Process Client Outbox Mutations (Last-Write-Wins in Postgres)
     for (const mutation of mutations) {
       const { entityId, payloadJson, updatedAt } = mutation;
       if (!entityId || !payloadJson) continue;
 
-      // Check existing entity timestamp in Redis
-      const existingRaw = await redis.hget(householdRecipesKey, entityId);
-      let existingUpdatedAt = 0;
-      if (existingRaw) {
-        try {
-          const parsed = typeof existingRaw === 'string' ? JSON.parse(existingRaw) : existingRaw;
-          existingUpdatedAt = parsed.updatedAt || 0;
-        } catch (_) {}
-      }
+      const p = JSON.parse(payloadJson);
+      const incomingUpdated = updatedAt || serverTime;
 
-      // Last-Write-Wins conflict resolution
-      if ((updatedAt || serverTime) >= existingUpdatedAt) {
-        const entityData = {
-          ...JSON.parse(payloadJson),
-          updatedAt: updatedAt || serverTime,
-        };
-        await redis.hset(householdRecipesKey, { [entityId]: JSON.stringify(entityData) });
+      // Check existing row
+      const existing = await sql`SELECT updated_at FROM recipes WHERE id = ${entityId}`;
+      const existingUpdatedAt = existing.length > 0 ? Number(existing[0].updated_at) : 0;
+
+      if (incomingUpdated >= existingUpdatedAt) {
+        await sql`
+          INSERT INTO recipes (
+            id, household_id, title, cookbook_id, servings, prep_time_minutes, cook_time_minutes,
+            ingredients_json, instructions_json, notes, source_url, rating, is_favorite, updated_at, deleted_at
+          ) VALUES (
+            ${entityId}, ${householdId}, ${p.title || 'Untitled'}, ${p.cookbookId || null}, ${p.servings || 4},
+            ${p.prepTimeMinutes || 0}, ${p.cookTimeMinutes || 0}, ${p.ingredientsJson || '[]'},
+            ${p.instructionsJson || '[]'}, ${p.notes || null}, ${p.sourceUrl || null}, ${p.rating || 0},
+            ${p.isFavorite || false}, ${incomingUpdated}, ${p.deletedAt || null}
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            title = EXCLUDED.title,
+            cookbook_id = EXCLUDED.cookbook_id,
+            servings = EXCLUDED.servings,
+            prep_time_minutes = EXCLUDED.prep_time_minutes,
+            cook_time_minutes = EXCLUDED.cook_time_minutes,
+            ingredients_json = EXCLUDED.ingredients_json,
+            instructions_json = EXCLUDED.instructions_json,
+            notes = EXCLUDED.notes,
+            source_url = EXCLUDED.source_url,
+            rating = EXCLUDED.rating,
+            is_favorite = EXCLUDED.is_favorite,
+            updated_at = EXCLUDED.updated_at,
+            deleted_at = EXCLUDED.deleted_at;
+        `;
       }
     }
 
-    // 5. Generate Delta Response (filter updatedAt > lastSyncAt)
-    const allRecipesHash = await redis.hgetall(householdRecipesKey) || {};
-    const deltaRecipes = [];
+    // Fetch delta recipes updated after lastSyncAt for this household
+    const rows = await sql`
+      SELECT * FROM recipes
+      WHERE household_id = ${householdId} AND updated_at > ${lastSyncAt};
+    `;
 
-    for (const [id, rawVal] of Object.entries(allRecipesHash)) {
-      try {
-        const recipeObj = typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal;
-        if ((recipeObj.updatedAt || 0) > lastSyncAt) {
-          deltaRecipes.push(recipeObj);
-        }
-      } catch (_) {}
-    }
+    const deltaRecipes = rows.map((r) => ({
+      id: r.id,
+      householdId: r.household_id,
+      title: r.title,
+      cookbookId: r.cookbook_id,
+      servings: r.servings,
+      prepTimeMinutes: r.prep_time_minutes,
+      cookTimeMinutes: r.cook_time_minutes,
+      ingredientsJson: r.ingredients_json,
+      instructionsJson: r.instructions_json,
+      notes: r.notes,
+      sourceUrl: r.source_url,
+      rating: r.rating,
+      isFavorite: r.is_favorite,
+      updatedAt: Number(r.updated_at),
+      deletedAt: r.deleted_at ? Number(r.deleted_at) : null,
+    }));
 
     return res.status(200).json({
       serverTime,

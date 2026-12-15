@@ -1,12 +1,13 @@
 {
   "name": "plated-edge-sync",
   "version": "1.0.0",
-  "description": "Vercel Serverless Edge API for Plated family household sync (Upstash Redis + JWT Auth + Rate Limit)",
+  "description": "Vercel Serverless Edge API for Plated family household sync (Neon Postgres + Upstash Ratelimit + JWT Auth)",
   "main": "api/sync.ts",
   "scripts": {
     "build": "tsc"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
     "@upstash/ratelimit": "^2.0.5",
     "@upstash/redis": "^1.34.3",
     "jose": "^5.9.6"
