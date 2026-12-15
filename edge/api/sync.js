@@ -17,7 +17,13 @@ const ratelimit = new Ratelimit({
   prefix: 'plated_ratelimit',
 });
 
-const JWKS_URL = process.env.JWT_JWKS_URL || 'https://your-auth-provider.com/.well-known/jwks.json';
+// Neon Managed Better Auth for this deployment. JWT_JWKS_URL / JWT_ISSUER /
+// JWT_AUDIENCE env vars (set in Vercel) override these defaults. Neon Auth
+// signs EdDSA tokens whose iss and aud are both the auth URL origin.
+const NEON_AUTH_ORIGIN = 'https://ep-ancient-darkness-aqmgruiy.neonauth.c-8.us-east-1.aws.neon.tech';
+const JWKS_URL = process.env.JWT_JWKS_URL || `${NEON_AUTH_ORIGIN}/neondb/auth/.well-known/jwks.json`;
+const EXPECTED_ISSUER = process.env.JWT_ISSUER || NEON_AUTH_ORIGIN;
+const EXPECTED_AUDIENCE = process.env.JWT_AUDIENCE || NEON_AUTH_ORIGIN;
 const JWKS = createRemoteJWKSet(new URL(JWKS_URL));
 
 module.exports = async function handler(req, res) {
@@ -36,8 +42,9 @@ module.exports = async function handler(req, res) {
     let userId = 'anonymous';
     try {
       const { payload } = await jwtVerify(token, JWKS, {
-        issuer: process.env.JWT_ISSUER,
-        audience: process.env.JWT_AUDIENCE,
+        algorithms: ['EdDSA'],
+        issuer: EXPECTED_ISSUER,
+        audience: EXPECTED_AUDIENCE,
       });
       userId = payload.sub || 'anonymous';
     } catch (authErr) {

@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database_provider.dart';
+import '../../data/sync_service.dart';
 import '../../theme/app_motion.dart';
+import 'auth_screen.dart';
+import 'auth_service.dart';
 import 'household_manager.dart';
 import 'sync_config.dart';
 import 'sync_onboarding_screen.dart';
@@ -18,12 +21,42 @@ class HouseholdScreen extends ConsumerStatefulWidget {
 
 class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
   String _inviteCode = 'PLATED88';
+  bool _isSyncing = false;
 
   void _generateCode() {
     setState(() {
       _inviteCode = HouseholdManager.generateInviteCode();
     });
     PlatedHaptics.checkboxToggle();
+  }
+
+  Future<void> _syncNow() async {
+    if (ref.read(authUserProvider) == null) {
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (context) => const AuthScreen()));
+      return;
+    }
+    setState(() => _isSyncing = true);
+    PlatedHaptics.checkboxToggle();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final token = await ref.read(authUserProvider.notifier).accessToken();
+      await ref
+          .read(syncServiceProvider)
+          .performSync(
+            householdId: ref.read(currentHouseholdIdProvider),
+            authToken: token,
+            customApiUrl: ref.read(syncConfigProvider),
+          );
+      messenger.showSnackBar(const SnackBar(content: Text('Sync complete!')));
+    } on AuthException catch (e) {
+      await ref.read(authUserProvider.notifier).signOut();
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Sync failed: $e')));
+    } finally {
+      if (mounted) setState(() => _isSyncing = false);
+    }
   }
 
   void _copyInviteLink() {
@@ -46,6 +79,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final db = ref.watch(databaseProvider);
     final pendingOutboxStream = db.syncOutboxDao.watchPendingCount();
     final syncUrl = ref.watch(syncConfigProvider);
+    final authUser = ref.watch(authUserProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Family Household & Sync')),
@@ -173,6 +207,46 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
 
           const SizedBox(height: 24),
 
+          // Plated Account Tile
+          ListTile(
+            leading: const Icon(Icons.person_outline),
+            title: Text(authUser?.email ?? 'Not signed in'),
+            subtitle: Text(
+              authUser == null
+                  ? 'Sign in to sync across devices'
+                  : 'Plated account',
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            tileColor: scheme.surfaceContainerLowest,
+            trailing: authUser == null
+                ? const Icon(Icons.chevron_right)
+                : IconButton(
+                    icon: const Icon(Icons.logout),
+                    tooltip: 'Sign out',
+                    onPressed: () async {
+                      await ref.read(authUserProvider.notifier).signOut();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Signed out.')),
+                        );
+                      }
+                    },
+                  ),
+            onTap: authUser == null
+                ? () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const AuthScreen(),
+                      ),
+                    );
+                  }
+                : null,
+          ),
+
+          const SizedBox(height: 24),
+
           // Sync Status Card
           Container(
             padding: const EdgeInsets.all(20),
@@ -229,16 +303,16 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                           ),
                         ),
                         FilledButton.tonal(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Sync triggered successfully!'),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                            PlatedHaptics.checkboxToggle();
-                          },
-                          child: const Text('Sync Now'),
+                          onPressed: _isSyncing ? null : _syncNow,
+                          child: _isSyncing
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Sync Now'),
                         ),
                       ],
                     );
