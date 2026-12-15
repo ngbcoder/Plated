@@ -64,7 +64,8 @@ testing only, not distribution. See "Releasing" for signed builds.
 ## Releasing (maintainers)
 
 Pushing a `v*` tag (or running the workflow manually from the Actions tab)
-builds a signed, universal release APK and attaches it to a GitHub Release
+builds signed per-ABI release APKs (`flutter build apk --split-per-abi`) and
+attaches them to a GitHub Release
 via [.github/workflows/release.yml](.github/workflows/release.yml).
 
 ### One-time setup
@@ -96,7 +97,8 @@ via [.github/workflows/release.yml](.github/workflows/release.yml).
 1. Bump `version:` in `pubspec.yaml` (e.g. `0.2.0+2`) and commit.
 2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`
 3. The workflow verifies, tests, builds the signed APK, and publishes the
-   GitHub Release with `plated-v0.2.0.apk` attached.
+   GitHub Release with per-ABI APKs attached (e.g. `plated-v0.2.0-arm64-v8a.apk`,
+   `plated-v0.2.0-armeabi-v7a.apk`, `plated-v0.2.0-x86_64.apk`).
 
 For a local signed build, set `PLATED_KEYSTORE_FILE`,
 `PLATED_KEYSTORE_PASSWORD`, `PLATED_KEY_ALIAS`, and `PLATED_KEY_PASSWORD`

@@ -67,29 +67,32 @@ jobs:
         with:
           packages: platforms;android-37.0 build-tools;37.0.0
 
-      - name: Build release APK
+      - name: Build release APKs (split per ABI)
         env:
           PLATED_KEYSTORE_PASSWORD: ${{ secrets.PLATED_KEYSTORE_PASSWORD }}
           PLATED_KEY_ALIAS: ${{ secrets.PLATED_KEY_ALIAS }}
           PLATED_KEY_PASSWORD: ${{ secrets.PLATED_KEY_PASSWORD }}
-        run: flutter build apk --release
+        run: flutter build apk --release --split-per-abi
 
-      - name: Stage APK asset
+      - name: Stage APK assets
         run: |
           mkdir -p dist
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            asset="plated-${GITHUB_REF_NAME}.apk"
+            prefix="plated-${GITHUB_REF_NAME}"
           else
-            asset="plated-manual-${GITHUB_SHA::7}.apk"
+            prefix="plated-manual-${GITHUB_SHA::7}"
           fi
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/$asset"
-          echo "APK_PATH=dist/$asset" >> "$GITHUB_ENV"
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            abi="$(basename "$apk" | sed -e 's/^app-//' -e 's/-release\.apk$//')"
+            cp "$apk" "dist/${prefix}-${abi}.apk"
+          done
+          ls -lh dist
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: plated-apk
-          path: ${{ env.APK_PATH }}
+          path: dist/*.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release (tag)
@@ -100,7 +103,7 @@ jobs:
           name: ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: ${{ env.APK_PATH }}
+          files: dist/*.apk
 
       - name: Update latest pre-release (manual runs)
         if: github.event_name == 'workflow_dispatch'
@@ -111,4 +114,4 @@ jobs:
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true
-          files: ${{ env.APK_PATH }}
+          files: dist/*.apk
