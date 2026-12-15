@@ -81,7 +81,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ### 1.4 App shell & navigation
 - [x] 4-destination adaptive navigation (Recipes, Meal Plan, Grocery, Pantry)
 - [x] Navigation Rail for foldables/tablets
-- [ ] Floating Kitchen Toolbar scaffolding (TTS, scale, timer tray, wake lock) — lands with Cook Mode (M2)
+- [x] Floating Kitchen Toolbar scaffolding (TTS, scale, timer tray, wake lock) — lands with Cook Mode (M2)
 
 ### 1.5 Recipe Box
 - [x] Recipe Box main-screen HTML mockup (`mainscreen.html`, static, no logo asset)
@@ -270,7 +270,7 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.2:** Added `lib/data/` (tables, DAOs, `AppDatabase`), Drift codegen output, direct `drift` dependency; analyze and tests pass.
 - **0.4:** Added signed-release GitHub Action (`v*` tags + manual), env-based Gradle signing with debug fallback, gitignore guard for keystores, and a living README with Obtainium/secrets docs. Maintainer still needs to add the `PLATED_*` signing secrets before the first tagged release.
 - **1.3:** Added `lib/theme/` — culinary palette tokens, bundled Fraunces/Plus Jakarta Sans variable fonts (weights via `wght` axis), emphasized numeric styles, shape/spring/haptic tokens, and light/dark themes from system dynamic color with culinary fallback; wired into `MaterialApp` via Riverpod.
-- **1.4:** Added adaptive app shell (`lib/shell/app_shell.dart`): bottom `NavigationBar` on compact widths, `NavigationRail` at ≥840dp, placeholder Meal Plan/Grocery/Pantry tabs. Floating Kitchen Toolbar deferred to Cook Mode (M2).
+- **1.4:** Added adaptive app shell (`lib/shell/app_shell.dart`): bottom `NavigationBar` on compact widths, `NavigationRail` at ≥840dp, placeholder Meal Plan/Grocery/Pantry tabs, and `FloatingKitchenToolbar` pill component (`kitchen_toolbar.dart`) for Cook Mode (TTS, scale, timer tray, wake lock).
 - **1.5:** Added Recipe Box screen (`lib/features/recipe_box/`) mirroring `mainscreen.html` — header, live search, filter chips (favorites/under-30/pantry-match), cookbook strip, featured carousel, lazy recipe cards, split add-recipe pill. Starts empty on fresh install; populated by later imports/manual entry.
 - **1.5:** Added local recipe detail view (`lib/features/recipe_box/recipe_detail_screen.dart`), pure Dart recipe scaling engine with fraction formatting (`recipe_scaler.dart`), photo header support, favorite toggle, interactive ingredient strikethrough, and step completion checklist.
 - **1.7:** Implemented Web Clipper (`lib/features/importer/web_clipper.dart`) for extracting `Schema.org/Recipe` JSON-LD graphs and OpenGraph microdata fallbacks from recipe URLs, with ISO 8601 duration parsing and UI integration in `import_dialog.dart`.
