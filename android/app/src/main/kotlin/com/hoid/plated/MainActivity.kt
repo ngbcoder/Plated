@@ -82,7 +82,7 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == NOTIFICATION_PERMISSION_REQUEST) {
             val granted =
-                grantResults.isNotEmpty &&
+                grantResults.isNotEmpty() &&
                     grantResults[0] == PackageManager.PERMISSION_GRANTED
             permissionResult?.success(granted)
             permissionResult = null
