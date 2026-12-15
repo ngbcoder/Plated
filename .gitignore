@@ -52,3 +52,5 @@ android/key.properties
 
 # Widget Preview related
 .widget_preview/
+.vercel
+.env*
