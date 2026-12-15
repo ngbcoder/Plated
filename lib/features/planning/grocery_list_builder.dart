@@ -1,4 +1,58 @@
+import '../recipe_box/recipe_scaler.dart';
 import 'ingredient_parser.dart';
+
+/// Formats a canonical quantity (g/ml/count unit) for humans:
+/// 29.57 ml → "2 tbsp", 473.18 ml → "2 cups", 453.59 g → "1 lb",
+/// falling back to rounded canonical units (500 g, 250 ml).
+String formatGroceryQuantity(double quantity, String unit) {
+  String? nice(double value) {
+    final nearest = (value * 4).round() / 4;
+    if (nearest <= 0) return null;
+    return (value - nearest).abs() < 0.03
+        ? ParsedIngredient.formatFraction(nearest)
+        : null;
+  }
+
+  String rounded(double value) {
+    if (value >= 100) return value.round().toString();
+    if (value == value.roundToDouble()) return value.toInt().toString();
+    return value.toStringAsFixed(1);
+  }
+
+  switch (unit) {
+    case 'ml':
+      if (quantity >= 1000) {
+        return '${ParsedIngredient.formatFraction(quantity / 1000)} l';
+      }
+      final cups = nice(quantity / 236.588236);
+      if (cups != null && quantity >= 118) {
+        return '$cups ${cups == '1' ? 'cup' : 'cups'}';
+      }
+      final tbspValue = quantity / 14.7867648;
+      final tbsp = tbspValue <= 16 ? nice(tbspValue) : null;
+      if (tbsp != null) return '$tbsp tbsp';
+      final tspValue = quantity / 4.92892159;
+      final tsp = tspValue <= 24 ? nice(tspValue) : null;
+      if (tsp != null) return '$tsp tsp';
+      return '${rounded(quantity)} ml';
+    case 'g':
+      if (quantity >= 1000) {
+        return '${ParsedIngredient.formatFraction(quantity / 1000)} kg';
+      }
+      final lbValue = quantity / 453.59237;
+      final lb = lbValue <= 10 ? nice(lbValue) : null;
+      if (lb != null) return '$lb lb';
+      final ozValue = quantity / 28.349523125;
+      final oz = ozValue <= 32 ? nice(ozValue) : null;
+      if (oz != null) return '$oz oz';
+      return '${rounded(quantity)} g';
+    case 'piece':
+    case '':
+      return ParsedIngredient.formatFraction(quantity);
+    default:
+      return '${ParsedIngredient.formatFraction(quantity)} $unit';
+  }
+}
 
 /// One deduplicated grocery entry, ready to persist as a grocery item.
 class GroceryDraftItem {
@@ -32,13 +86,10 @@ class GroceryDraftItem {
   }
 
   String get displayLine {
-    final display = displayQuantity;
-    if (display == null) return name;
-    final qtyText = display.value == display.value.roundToDouble()
-        ? display.value.toInt().toString()
-        : display.value.toStringAsFixed(1);
-    if (display.unit == 'piece') return '$qtyText $name';
-    return '$qtyText ${display.unit} $name';
+    final qty = quantity;
+    final unit = this.unit;
+    if (qty == null || unit == null) return name;
+    return '${formatGroceryQuantity(qty, unit)} $name';
   }
 }
 

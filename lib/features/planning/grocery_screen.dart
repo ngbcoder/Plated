@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/app_database.dart';
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
+import 'grocery_list_builder.dart';
 import 'grocery_service.dart';
 import 'ingredient_parser.dart';
 
@@ -45,12 +46,8 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
     PlatedHaptics.checkboxToggle();
   }
 
-  String _qtyText(GroceryItem item) {
-    final qty = item.quantity == item.quantity.roundToDouble()
-        ? item.quantity.toInt().toString()
-        : item.quantity.toStringAsFixed(1);
-    return item.unit.isEmpty ? qty : '$qty ${item.unit}';
-  }
+  String _qtyText(GroceryItem item) =>
+      formatGroceryQuantity(item.quantity, item.unit);
 
   @override
   Widget build(BuildContext context) {

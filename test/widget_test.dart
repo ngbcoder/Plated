@@ -12,7 +12,10 @@ void main() {
 
     expect(find.text('Connect Your Vercel Backend'), findsOneWidget);
 
-    // Tap skip for now
+    // Tap skip for now (scroll it into view: onboarding is taller
+    // than the default 800x600 test surface with the account card)
+    await tester.ensureVisible(find.text('Skip for now (Local Only)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Skip for now (Local Only)'));
     await tester.pumpAndSettle();
 

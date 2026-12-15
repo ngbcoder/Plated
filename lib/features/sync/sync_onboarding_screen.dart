@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 
 import '../../shell/app_shell.dart';
 import '../../theme/app_motion.dart';
+import 'auth_screen.dart';
+import 'auth_service.dart';
 import 'sync_config.dart';
 
 class SyncOnboardingScreen extends ConsumerStatefulWidget {
@@ -117,6 +119,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final authUser = ref.watch(authUserProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -166,7 +169,71 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
+                  // Account sign-in / sign-up (Neon Auth)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: scheme.primaryContainer,
+                          child: Icon(
+                            Icons.person_outline,
+                            color: scheme.onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                authUser?.email ?? 'Not signed in',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                authUser == null
+                                    ? 'Sign in or create an account to sync across devices'
+                                    : 'Signed in · tap Continue to enter your kitchen',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (authUser == null)
+                          FilledButton.tonal(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) => const AuthScreen(),
+                                ),
+                              );
+                            },
+                            child: const Text('Sign in'),
+                          )
+                        else
+                          TextButton(
+                            onPressed: () =>
+                                ref.read(authUserProvider.notifier).signOut(),
+                            child: const Text('Sign out'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   TextField(
                     controller: _urlController,
                     decoration: InputDecoration(

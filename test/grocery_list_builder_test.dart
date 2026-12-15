@@ -75,6 +75,19 @@ void main() {
       expect(items.where((i) => i.name == 'cheese'), hasLength(2));
     });
 
+    test('formatGroceryQuantity uses friendly kitchen units', () {
+      expect(formatGroceryQuantity(29.5735, 'ml'), '2 tbsp');
+      expect(formatGroceryQuantity(473.176, 'ml'), '2 cups');
+      expect(formatGroceryQuantity(236.588, 'ml'), '1 cup');
+      expect(formatGroceryQuantity(4.92892, 'ml'), '1 tsp');
+      expect(formatGroceryQuantity(453.592, 'g'), '1 lb');
+      expect(formatGroceryQuantity(28.35, 'g'), '1 oz');
+      expect(formatGroceryQuantity(500, 'g'), '500 g');
+      expect(formatGroceryQuantity(250, 'ml'), contains('ml'));
+      expect(formatGroceryQuantity(3, 'piece'), '3');
+      expect(formatGroceryQuantity(1500, 'ml'), contains('l'));
+    });
+
     test('display promotes grams/milliliters at 1000+', () {
       final items = GroceryListBuilder.build([
         (recipeId: 'r1', ingredientLines: ['5 cups flour']),
