@@ -211,8 +211,8 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 ### 5.1 Share & AI ingestion
 - [x] Android Share Target intent filters (`text/plain`, `text/html`, `image/*`) — Plated appears in the system share sheet; shared links offer import, shared images acknowledge OCR as pending
 - [ ] Background ingestion task with status updates
-- [ ] Gemini Flash structured-JSON extraction endpoint
-- [ ] Strict recipe schema validation
+- [x] Cloud AI extraction dropped (maintainer decision): ingestion is local-only — no cloud AI
+- [x] Strict recipe schema validation (`RecipeSchema`/`RecipeDraft` in `lib/features/importer/recipe_schema.dart`, tested)
 - [ ] On-device OCR via ML Kit Text Recognition
 - [ ] OCR text routed to local parser / Gemini fallback
 
@@ -302,3 +302,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **4.4:** Implemented `.ics` meal-plan feed endpoint (`/api/calendar/:householdId.ics` → `edge/api/calendar-feed.js`).
 - **4.2–4.4:** Implemented smart grocery list (aisle-grouped UI, strike-through/reorder/append with outbox sync via extended `/api/sync` grocery entity), multi-zone pantry (freshness rings, ML Kit barcode scan via `mobile_scanner`, Open Food Facts lookup), and meal planner (week/month drag-and-drop grid, four slots, pantry-aware grocery compilation, Google Calendar via `.ics` subscription). Schema v2 adds `grocery_items.sort_order` (first real migration, `from < 2`). **Milestone 4 complete.**
 - **5.1 (partial):** Added Android share target (`ACTION_SEND` text/plain + text/html, `SEND`/`SEND_MULTIPLE` image/*) via `receive_sharing_intent`; shared URLs offer the import sheet, shared images note OCR as pending. Background ingestion, on-device OCR, and schema validation remain open.
+- **5.1 (partial):** Added strict recipe-schema validation (`RecipeSchema`/`RecipeDraft`) for extractor payloads. Cloud AI extraction dropped by maintainer decision — URL/text/photo ingestion will be local-only (WebClipper JSON-LD + ML Kit OCR + local text parser) through a background ingestion queue.
