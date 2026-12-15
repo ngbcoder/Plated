@@ -2,13 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'shell/app_shell.dart';
+import 'features/sync/sync_onboarding_screen.dart';
 import 'theme/theme_provider.dart';
 
 void main() => runApp(const ProviderScope(child: App()));
 
 /// Root widget: resolves light/dark M3 Expressive themes (system dynamic
-/// color with culinary fallback) and hosts the adaptive app shell.
+/// color with culinary fallback) and hosts the onboarding/app shell.
 class App extends ConsumerWidget {
   const App({super.key});
 
@@ -20,7 +20,7 @@ class App extends ConsumerWidget {
       theme: themes.light,
       darkTheme: themes.dark,
       themeMode: ThemeMode.system,
-      home: const AppShell(),
+      home: const SyncOnboardingScreen(),
     );
   }
 }

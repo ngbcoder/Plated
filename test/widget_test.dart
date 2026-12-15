@@ -4,10 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plated/main.dart';
 
 void main() {
-  testWidgets('shows the Recipe Box empty state on a fresh install', (
+  testWidgets('shows onboarding and navigates to Recipe Box on skip', (
     tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: App()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connect Your Vercel Backend'), findsOneWidget);
+
+    // Tap skip for now
+    await tester.tap(find.text('Skip for now (Local Only)'));
     await tester.pumpAndSettle();
 
     expect(find.text('Recipe Box'), findsOneWidget);

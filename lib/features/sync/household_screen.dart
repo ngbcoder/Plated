@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import 'household_manager.dart';
+import 'sync_config.dart';
+import 'sync_onboarding_screen.dart';
 
 class HouseholdScreen extends ConsumerStatefulWidget {
   const HouseholdScreen({super.key});
@@ -43,6 +45,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final householdId = ref.watch(currentHouseholdIdProvider);
     final db = ref.watch(databaseProvider);
     final pendingOutboxStream = db.syncOutboxDao.watchPendingCount();
+    final syncUrl = ref.watch(syncConfigProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Family Household & Sync')),
@@ -141,6 +144,31 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                 ),
               ],
             ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Vercel Sync Domain Config Tile
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: scheme.tertiaryContainer,
+              child: Icon(Icons.cloud_sync, color: scheme.onTertiaryContainer),
+            ),
+            title: const Text('Vercel Sync Endpoint'),
+            subtitle: Text(syncUrl),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            tileColor: scheme.surfaceContainerLowest,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const SyncOnboardingScreen(),
+                ),
+              );
+            },
           ),
 
           const SizedBox(height: 24),

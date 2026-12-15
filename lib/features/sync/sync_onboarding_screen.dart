@@ -1,0 +1,231 @@
+// ignore_for_file: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import '../../shell/app_shell.dart';
+import '../../theme/app_motion.dart';
+import 'sync_config.dart';
+
+class SyncOnboardingScreen extends ConsumerStatefulWidget {
+  const SyncOnboardingScreen({super.key});
+
+  @override
+  ConsumerState<SyncOnboardingScreen> createState() =>
+      _SyncOnboardingScreenState();
+}
+
+class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
+  final TextEditingController _urlController = TextEditingController();
+  bool _isTesting = false;
+  String? _testResult;
+
+  @override
+  void initState() {
+    super.initState();
+    final current = ref.read(syncConfigProvider);
+    _urlController.text = current.replaceAll('/api/sync', '');
+  }
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _testConnection() async {
+    final input = _urlController.text.trim();
+    if (input.isEmpty) return;
+
+    final targetUrl = input.endsWith('/api/sync') ? input : '$input/api/sync';
+
+    setState(() {
+      _isTesting = true;
+      _testResult = null;
+    });
+    PlatedHaptics.checkboxToggle();
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse(targetUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer dev-secret-token',
+            },
+            body: '{"householdId":"onboarding-test","lastSyncAt":0,"mutations":[]}',
+          )
+          .timeout(const Duration(seconds: 5));
+
+      if (response.statusCode == 200 ||
+          response.statusCode == 400 ||
+          response.statusCode == 401) {
+        setState(() {
+          _testResult = 'Connection successful! Server reached.';
+        });
+      } else {
+        setState(() {
+          _testResult = 'Server responded with status ${response.statusCode}';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _testResult = 'Could not reach server: $e';
+      });
+    } finally {
+      setState(() {
+        _isTesting = false;
+      });
+    }
+  }
+
+  Future<void> _saveAndContinue() async {
+    final input = _urlController.text.trim();
+    if (input.isNotEmpty) {
+      await ref.read(syncConfigProvider.notifier).setUrl(input);
+    }
+    PlatedHaptics.checkboxToggle();
+
+    if (mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const AppShell()),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [scheme.primary, scheme.tertiary],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'P',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Connect Your Vercel Backend',
+                    style: theme.textTheme.headlineLarge?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Plated syncs your family recipes in real-time across devices using your Vercel & Neon Postgres serverless backend.',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  TextField(
+                    controller: _urlController,
+                    decoration: InputDecoration(
+                      labelText: 'Vercel Deployment Domain',
+                      hintText: 'https://your-project.vercel.app',
+                      prefixIcon: const Icon(Icons.cloud_outlined),
+                      filled: true,
+                      fillColor: scheme.surfaceContainerLowest,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                  if (_testResult != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _testResult!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: _testResult!.contains('successful')
+                            ? Colors.green
+                            : scheme.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      OutlinedButton(
+                        onPressed: _isTesting ? null : _testConnection,
+                        style: OutlinedButton.styleFrom(
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                        ),
+                        child: _isTesting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Test Connection'),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: _saveAndContinue,
+                          style: FilledButton.styleFrom(
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('Continue to Kitchen'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (context) => const AppShell(),
+                          ),
+                        );
+                      },
+                      child: const Text('Skip for now (Local Only)'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
