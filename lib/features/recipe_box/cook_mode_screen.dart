@@ -123,9 +123,22 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   String _scaledStepText(CookStep step) =>
       CookModeSteps.scaleStepText(step.text, _ratio);
 
+  /// Speaks [text] with the mic muted while TTS plays, so voice
+  /// control doesn't transcribe (and obey) the phone's own narration.
+  Future<void> _speak(String text) async {
+    final listener = ref.read(voiceCommandListenerProvider);
+    final wasListening = listener.isListening;
+    if (wasListening) await listener.pause();
+    try {
+      await ref.read(ttsServiceProvider).speak(text);
+    } finally {
+      if (wasListening) await listener.resume();
+    }
+  }
+
   Future<void> _speakCurrentStep() async {
     if (_steps.isEmpty) return;
-    await ref.read(ttsServiceProvider).speak(_scaledStepText(_steps[_index]));
+    await _speak(_scaledStepText(_steps[_index]));
   }
 
   Future<void> _readIngredients() async {
@@ -133,7 +146,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
         .map((line) => RecipeScaler.parse(line).formatScaled(_ratio))
         .join(', ');
     if (lines.isEmpty) return;
-    await ref.read(ttsServiceProvider).speak('Ingredients: $lines');
+    await _speak('Ingredients: $lines');
   }
 
   Future<void> _startTimer({
@@ -252,6 +265,19 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
         onCommand: _onVoiceCommand,
         onTranscript: (transcript) {
           if (mounted) setState(() => _lastTranscript = transcript);
+        },
+        onError: (message) {
+          if (!mounted) return;
+          setState(() {
+            _voiceActive = false;
+            _lastTranscript = null;
+          });
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(message),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
         },
       );
       if (mounted) setState(() => _voiceActive = true);
