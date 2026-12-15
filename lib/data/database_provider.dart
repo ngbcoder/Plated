@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_database.dart';
 
@@ -9,10 +10,40 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
-/// Default household ID for single-user local storage before multi-tenant sync.
-final currentHouseholdIdProvider = Provider<String>((ref) {
-  return 'default-household';
-});
+/// Household whose recipes are shown/synced locally. Defaults to
+/// `default-household` (single-user local storage) until a server-issued
+/// invite is redeemed, after which the joined household is persisted.
+final currentHouseholdIdProvider =
+    NotifierProvider<CurrentHouseholdIdNotifier, String>(() {
+      return CurrentHouseholdIdNotifier();
+    });
+
+class CurrentHouseholdIdNotifier extends Notifier<String> {
+  static const String _key = 'plated_current_household_id';
+  static const String defaultHouseholdId = 'default-household';
+
+  @override
+  String build() {
+    _load();
+    return defaultHouseholdId;
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_key);
+    if (saved != null && saved.trim().isNotEmpty) {
+      state = saved.trim();
+    }
+  }
+
+  Future<void> setHouseholdId(String householdId) async {
+    final cleaned = householdId.trim();
+    if (cleaned.isEmpty) return;
+    state = cleaned;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, cleaned);
+  }
+}
 
 /// Provider for watching all active (non-deleted) recipes in current household.
 final recipesStreamProvider = StreamProvider.autoDispose<List<Recipe>>((

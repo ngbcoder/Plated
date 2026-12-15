@@ -1,9 +1,7 @@
-const { neon } = require('@neondatabase/serverless');
 const { Ratelimit } = require('@upstash/ratelimit');
 const { Redis } = require('@upstash/redis');
-const { jwtVerify, createRemoteJWKSet } = require('jose');
-
-const sql = neon(process.env.DATABASE_URL || '');
+const { authenticate } = require('./_auth');
+const { sql, ensureMemberOrClaim } = require('./_db');
 
 const redis = new Redis({
   url: process.env.UPSTASH_REDIS_REST_URL || '',
@@ -17,15 +15,6 @@ const ratelimit = new Ratelimit({
   prefix: 'plated_ratelimit',
 });
 
-// Neon Managed Better Auth for this deployment. JWT_JWKS_URL / JWT_ISSUER /
-// JWT_AUDIENCE env vars (set in Vercel) override these defaults. Neon Auth
-// signs EdDSA tokens whose iss and aud are both the auth URL origin.
-const NEON_AUTH_ORIGIN = 'https://ep-ancient-darkness-aqmgruiy.neonauth.c-8.us-east-1.aws.neon.tech';
-const JWKS_URL = process.env.JWT_JWKS_URL || `${NEON_AUTH_ORIGIN}/neondb/auth/.well-known/jwks.json`;
-const EXPECTED_ISSUER = process.env.JWT_ISSUER || NEON_AUTH_ORIGIN;
-const EXPECTED_AUDIENCE = process.env.JWT_AUDIENCE || NEON_AUTH_ORIGIN;
-const JWKS = createRemoteJWKSet(new URL(JWKS_URL));
-
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', ['POST']);
@@ -33,27 +22,11 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ error: 'Missing or invalid Authorization Bearer token' });
+    const auth = await authenticate(req);
+    if (auth.error || auth.status) {
+      return res.status(auth.status).json(auth.body);
     }
-    const token = authHeader.split(' ')[1];
-
-    let userId = 'anonymous';
-    try {
-      const { payload } = await jwtVerify(token, JWKS, {
-        algorithms: ['EdDSA'],
-        issuer: EXPECTED_ISSUER,
-        audience: EXPECTED_AUDIENCE,
-      });
-      userId = payload.sub || 'anonymous';
-    } catch (authErr) {
-      if (process.env.NODE_ENV !== 'production' && token === 'dev-secret-token') {
-        userId = 'dev-user';
-      } else {
-        return res.status(401).json({ error: 'Invalid or expired JWT token', details: String(authErr) });
-      }
-    }
+    const userId = auth.userId;
 
     const { success, limit, remaining, reset } = await ratelimit.limit(userId);
     res.setHeader('X-RateLimit-Limit', limit.toString());
@@ -67,6 +40,13 @@ module.exports = async function handler(req, res) {
     const { householdId, lastSyncAt = 0, mutations = [] } = req.body || {};
     if (!householdId) {
       return res.status(400).json({ error: 'Missing householdId in sync request' });
+    }
+
+    // Household authorization: only members may sync a household. A
+    // household with no members yet is claimed by its first caller.
+    const isMember = await ensureMemberOrClaim(householdId, userId);
+    if (!isMember) {
+      return res.status(403).json({ error: 'Not a member of this household' });
     }
 
     const serverTime = Date.now();

@@ -166,8 +166,8 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Redis key layout (`household:{id}:meta`, `:members`, `:recipes`, `:grocery`, `:pantry`, `:meal_plans`)
 - [x] 6-char invite code generation + hash + 48h TTL
 - [x] Android App Link (`https://platedapp.vercel.app/join?code=XXXXXX`)
-- [ ] Invite redemption + `SISMEMBER` authorization
-- [ ] Full sync on join (`lastSyncAt: 0`)
+- [x] Invite redemption + household membership authorization (Neon `household_members` / `household_invites` tables; codes SHA-256 hashed, single-use with atomic claim, 48h TTL; non-members get 403 from `POST /api/sync`; a household with no members is claimed by its first authenticated caller as owner)
+- [x] Full sync on join (`lastSyncAt: 0` reset, persisted current household switched, then `performSync`)
 
 ### 3.3 Delta sync protocol
 - [x] `POST /api/sync` request schema
@@ -290,3 +290,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **3.3:** Implemented client-side Delta Sync Service (`lib/data/sync_service.dart`) for outbox mutation drainage, transactional settlement, delta insertion, and outbox purging, along with comprehensive unit tests (`test/sync_service_test.dart`).
 - **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.
 - **5.4:** Added planned Next.js web app (separate Vercel project, Neon Auth, shared `/api/sync` backend) to the roadmap; not started.
+- **3.2:** Implemented server-side household invites and membership authorization (`POST /api/household/invite` + `/api/household/join`, Neon `household_invites`/`household_members`, hashed single-use 48h codes, membership enforced in `/api/sync`); app mints codes from the server, redeems codes from the join field or an invite link, persists the joined household, and full-syncs from `lastSyncAt: 0`.
