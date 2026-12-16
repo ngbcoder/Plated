@@ -152,6 +152,12 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Voice macro: "Read ingredients"
 - [x] Voice macro: "Set timer for X minutes" (parser shared with inline timer extraction)
 
+### 2.4 Cook Mode polish
+- [ ] Persistent floating timer tray that survives leaving Cook Mode
+- [ ] Quick actions: “Repeat last timer” and “+1 minute”
+- [ ] Expanded voice macros: “How much longer?”, “What temperature?”, “Scale to X servings”
+- [ ] Optional step-by-step photo / short video attachment support
+
 ---
 
 ## Milestone 3 — Phase 3: Family Sync & Multi-Tenant Backend
@@ -215,11 +221,23 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Strict recipe schema validation (`RecipeSchema`/`RecipeDraft` in `lib/features/importer/recipe_schema.dart`, tested)
 - [ ] On-device OCR via ML Kit Text Recognition
 - [ ] OCR text routed to local parser / Gemini fallback
+- [ ] Improved on-device OCR for handwritten recipe cards and cookbook pages (better preprocessing + line reconstruction)
+- [ ] “Save from clipboard” one-tap action (detect recipe-like text on clipboard and offer import)
+- [ ] Batch Paprika / JSON / photo import with clear conflict-resolution UI
+- [ ] Better progress + error reporting for multi-file imports
 
 ### 5.2 Nutrition
 - [ ] USDA FoodData Central Foundation API integration
 - [ ] Per-serving decomposition (calories, protein, carbs, fiber, fats, sodium)
 - [ ] M3 Expressive nutrition card with 2,000 kcal reference targets
+
+### 5.5 Export options
+- [ ] Export single recipe as PDF recipe card (clean printable layout)
+- [ ] Export full Recipe Box or selected cookbooks as JSON / ZIP backup
+- [ ] Export pantry inventory as CSV
+- [ ] Export grocery list (current or selected) as plain text / CSV / shareable list
+- [ ] Full encrypted local backup / restore (recipes + pantry + meal plans + grocery)
+- [ ] Share recipe as link or image card (for non-Plated users)
 
 ### 5.3 Launch readiness
 - [ ] Rate limiting across all edge endpoints
@@ -286,20 +304,5 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.5:** Added local recipe detail view (`lib/features/recipe_box/recipe_detail_screen.dart`), pure Dart recipe scaling engine with fraction formatting (`recipe_scaler.dart`), photo header support, favorite toggle, interactive ingredient strikethrough, and step completion checklist.
 - **1.7:** Implemented Web Clipper (`lib/features/importer/web_clipper.dart`) for extracting `Schema.org/Recipe` JSON-LD graphs and OpenGraph microdata fallbacks from recipe URLs, with ISO 8601 duration parsing and UI integration in `import_dialog.dart`.
 - **1.8:** Implemented Paprika recipe importer (`lib/features/importer/paprika_importer.dart`) handling `.paprikarecipes` (ZIP) and `.paprikarecipe` (GZip/JSON) formats, human duration parsing, category-to-cookbook mapping, idempotent upserts by Paprika UID, import bottom sheet (`import_dialog.dart`), and reactive SQLite database stream binding to `RecipeBoxScreen`.
-- **3.1:** Implemented Vercel serverless TypeScript edge function (`edge/api/sync.ts`) with Upstash Redis storage, JWT Bearer token authentication guard (`jose`), and sliding window Upstash Ratelimit guard (100 req/min).
-- **3.2:** Implemented Family Household & Sync settings screen (`lib/features/sync/household_screen.dart`), 6-character alphanumeric invite code generator & sharing link utility (`household_manager.dart`), and outbox sync status monitoring wired into the profile header.
-- **3.3:** Implemented client-side Delta Sync Service (`lib/data/sync_service.dart`) for outbox mutation drainage, transactional settlement, delta insertion, and outbox purging, along with comprehensive unit tests (`test/sync_service_test.dart`).
-- **2.1:** Specified guided Cook Mode view — immersive full-screen, one plain-language action per screen (e.g. "Add 1/2 cup of flour and mix"), step counter, tap zones, pause/exit retaining position.
-- **5.4:** Added planned Next.js web app (separate Vercel project, Neon Auth, shared `/api/sync` backend) to the roadmap; not started.
-- **3.2:** Implemented server-side household invites and membership authorization (`POST /api/household/invite` + `/api/household/join`, Neon `household_invites`/`household_members`, hashed single-use 48h codes, membership enforced in `/api/sync`); app mints codes from the server, redeems codes from the join field or an invite link, persists the joined household, and full-syncs from `lastSyncAt: 0`.
-- **1.2:** Defined the v1 migration strategy in `AppDatabase` (`onCreate` + documented `onUpgrade` hook + `PRAGMA foreign_keys = ON` in `beforeOpen`); concrete steps land with the first post-v1 schema change.
-- **1.6:** Implemented fuzzy duplicate detection (accent-folded normalized titles + Levenshtein, canonical ingredient sets + Jaccard, 80% combined threshold) with a non-destructive merge review screen; merges soft-delete the duplicate and enqueue sync mutations. **Milestone 1 complete.**
-- **2.1:** Implemented Cook Mode step view (`CookModeScreen`): immersive full-screen step cards, serving-scaled plain-language steps, step-scoped ingredient strikethrough, swipe + large tap-zone navigation, exit retaining the current step.
-- **2.2:** Implemented inline timers: regex duration extraction with tappable tokens, Android exact alarms + foreground service for guaranteed delivery, named/persisted timers (`CookTimerNotifier`).
-- **2.3:** Implemented voice & display controls: `wakelock_plus` during cooking, `flutter_tts` narration (manual + auto-read), continuous on-device Whisper STT (sherpa-onnx, downloadable ~153 MB pack) with next/previous/read-ingredients/set-timer macros. **Milestone 2 complete.**
-- **4.1:** Implemented ingredient tokenizer with unit normalization to canonical g/ml/count units and six-aisle supermarket mapping (`IngredientParser`).
-- **4.2:** Implemented grocery mathematical deduplication across recipes (`GroceryListBuilder` sums canonical quantities; UI/sync wiring follows).
-- **4.4:** Implemented `.ics` meal-plan feed endpoint (`/api/calendar/:householdId.ics` → `edge/api/calendar-feed.js`).
-- **4.2–4.4:** Implemented smart grocery list (aisle-grouped UI, strike-through/reorder/append with outbox sync via extended `/api/sync` grocery entity), multi-zone pantry (freshness rings, ML Kit barcode scan via `mobile_scanner`, Open Food Facts lookup), and meal planner (week/month drag-and-drop grid, four slots, pantry-aware grocery compilation, Google Calendar via `.ics` subscription). Schema v2 adds `grocery_items.sort_order` (first real migration, `from < 2`). **Milestone 4 complete.**
-- **5.1 (partial):** Added Android share target (`ACTION_SEND` text/plain + text/html, `SEND`/`SEND_MULTIPLE` image/*) via `receive_sharing_intent`; shared URLs offer the import sheet, shared images note OCR as pending. Background ingestion, on-device OCR, and schema validation remain open.
-- **5.1 (partial):** Added strict recipe-schema validation (`RecipeSchema`/`RecipeDraft`) for extractor payloads. Cloud AI extraction dropped by maintainer decision — URL/text/photo ingestion will be local-only (WebClipper JSON-LD + ML Kit OCR + local text parser) through a background ingestion queue.
+- **3.1:** Implemented Vercel serverless
+- **Todo update (2026-12-16):** Added Cook Mode polish (2.4), expanded import & capture improvements under 5.1, and new Export options section (5.5).
