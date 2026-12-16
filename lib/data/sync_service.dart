@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'app_database.dart';
 import 'database_provider.dart';
+import 'tables.dart';
 
 /// Provider for SyncService singleton.
 final syncServiceProvider = Provider<SyncService>((ref) {
@@ -92,6 +93,10 @@ class SyncService {
     // 4. Apply transactional settlement locally
     await db.transaction(() async {
       // Apply incoming recipe deltas (Last-Write-Wins)
+      // Collect valid recipe IDs (both existing local ones and incoming ones)
+      final existingRecipeIds = await (db.select(db.recipes).map((r) => r.id))
+          .get();
+      final validRecipeIds = <String>{...existingRecipeIds};
       for (final rawRecipe in incomingRecipes) {
         if (rawRecipe is Map<String, dynamic>) {
           final id = rawRecipe['id'] as String?;
@@ -116,6 +121,7 @@ class SyncService {
           );
 
           await db.into(db.recipes).insertOnConflictUpdate(companion);
+          validRecipeIds.add(id);
         }
       }
 
@@ -126,13 +132,18 @@ class SyncService {
         if (raw is Map<String, dynamic>) {
           final id = raw['id'] as String?;
           if (id == null) continue;
+          final rawRecipeId = raw['recipeId'] as String?;
+          final recipeId =
+              (rawRecipeId != null && validRecipeIds.contains(rawRecipeId))
+              ? rawRecipeId
+              : null;
           await db
               .into(db.groceryItems)
               .insertOnConflictUpdate(
                 GroceryItemsCompanion(
                   id: Value(id),
                   householdId: Value(raw['householdId'] ?? householdId),
-                  recipeId: Value(raw['recipeId'] as String?),
+                  recipeId: Value(recipeId),
                   name: Value(raw['name'] ?? 'Item'),
                   quantity: Value((raw['quantity'] as num?)?.toDouble() ?? 1),
                   unit: Value(raw['unit'] ?? ''),
@@ -153,6 +164,11 @@ class SyncService {
         if (raw is Map<String, dynamic>) {
           final id = raw['id'] as String?;
           if (id == null) continue;
+          final zoneStr = raw['storageZone'] as String? ?? 'cupboard';
+          final storageZone = StorageZone.values.firstWhere(
+            (z) => z.name == zoneStr,
+            orElse: () => StorageZone.cupboard,
+          );
           await db
               .into(db.pantryItems)
               .insertOnConflictUpdate(
@@ -162,7 +178,7 @@ class SyncService {
                   name: Value(raw['name'] ?? 'Item'),
                   quantity: Value((raw['quantity'] as num?)?.toDouble() ?? 1),
                   unit: Value(raw['unit'] ?? ''),
-                  storageZone: Value(raw['storageZone'] ?? 'cupboard'),
+                  storageZone: Value(storageZone),
                   expirationDate: Value(raw['expirationDate'] as String?),
                   barcode: Value(raw['barcode'] as String?),
                   updatedAt: Value(raw['updatedAt'] ?? serverTime),
@@ -179,16 +195,26 @@ class SyncService {
         if (raw is Map<String, dynamic>) {
           final id = raw['id'] as String?;
           if (id == null) continue;
+          final rawRecipeId = raw['recipeId'] as String?;
+          final recipeId =
+              (rawRecipeId != null && validRecipeIds.contains(rawRecipeId))
+              ? rawRecipeId
+              : null;
+          final slotStr = raw['slotType'] as String? ?? 'dinner';
+          final slotType = SlotType.values.firstWhere(
+            (s) => s.name == slotStr,
+            orElse: () => SlotType.dinner,
+          );
           await db
               .into(db.mealPlans)
               .insertOnConflictUpdate(
                 MealPlansCompanion(
                   id: Value(id),
                   householdId: Value(raw['householdId'] ?? householdId),
-                  recipeId: Value(raw['recipeId'] as String?),
+                  recipeId: Value(recipeId),
                   customTitle: Value(raw['customTitle'] as String?),
                   date: Value(raw['date'] ?? ''),
-                  slotType: Value(raw['slotType'] ?? 'dinner'),
+                  slotType: Value(slotType),
                   servings: Value(raw['servings'] ?? 4),
                   updatedAt: Value(raw['updatedAt'] ?? serverTime),
                   deletedAt: Value(raw['deletedAt'] as int?),

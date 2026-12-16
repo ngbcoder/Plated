@@ -1,9 +1,11 @@
 // ignore_for_file: deprecated_member_use
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/app_database.dart';
 import '../../data/database_provider.dart';
 import '../../data/sync_service.dart';
 import '../../theme/app_motion.dart';
@@ -15,6 +17,7 @@ import 'household_service.dart';
 import 'invite_link.dart';
 import 'sync_config.dart';
 import 'sync_onboarding_screen.dart';
+import '../recipe_box/recipe_export_service.dart';
 import '../recipe_box/whisper_pack_service.dart';
 
 class HouseholdScreen extends ConsumerStatefulWidget {
@@ -274,20 +277,6 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
         .showSnackBar(const SnackBar(content: Text('Voice pack deleted.')));
   }
 
-  Widget _sectionHeader(String label, ThemeData theme, ColorScheme scheme) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        label,
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: scheme.onSurfaceVariant,
-          letterSpacing: 1.2,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-
   Future<void> _syncNow() async {
     if (ref.read(authUserProvider) == null) {
       Navigator.of(context)
@@ -347,12 +336,58 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     }
   }
 
+  Future<void> _exportBackupJson() async {
+    final householdId = ref.read(currentHouseholdIdProvider);
+    final service = ref.read(recipeExportServiceProvider);
+    final jsonStr = await service.exportFullBackupJson(householdId);
+    await service.shareFile(
+      jsonStr,
+      'plated_backup_$householdId.json',
+      'Plated Backup & Export',
+    );
+  }
+
+  Future<void> _exportPantryCsv() async {
+    final householdId = ref.read(currentHouseholdIdProvider);
+    final service = ref.read(recipeExportServiceProvider);
+    final csvStr = await service.exportPantryCsv(householdId);
+    await service.shareFile(
+      csvStr,
+      'plated_pantry.csv',
+      'Pantry Inventory CSV',
+    );
+  }
+
+  Future<void> _exportGroceryText() async {
+    final householdId = ref.read(currentHouseholdIdProvider);
+    final service = ref.read(recipeExportServiceProvider);
+    final text = await service.exportGroceryText(householdId);
+    await service.shareFile(text, 'plated_grocery_list.txt', 'Grocery List');
+  }
+
   @override
   Widget build(BuildContext context) {
     // Once sign-in completes (e.g. returning from AuthScreen), mint a code.
     ref.listen<AuthUser?>(authUserProvider, (previous, next) {
-      if (next != null && _inviteCode == null && !_isGeneratingCode) {
-        _generateCode();
+      if (next != null) {
+        if (_inviteCode == null && !_isGeneratingCode) {
+          _generateCode();
+        }
+        final householdId = ref.read(currentHouseholdIdProvider);
+        final db = ref.read(databaseProvider);
+        final defaultName =
+            next.name ?? '${next.email.split('@').first}’s Kitchen';
+        db.householdDao.householdById(householdId).then((h) {
+          if (h == null || h.name == 'My Kitchen' || h.name.isEmpty) {
+            db.householdDao.updateHousehold(
+              HouseholdsCompanion(
+                id: Value(householdId),
+                name: Value(defaultName),
+                updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+              ),
+            );
+          }
+        });
       }
     });
 
@@ -360,6 +395,9 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final scheme = theme.colorScheme;
     final householdId = ref.watch(currentHouseholdIdProvider);
     final db = ref.watch(databaseProvider);
+    final householdRecord = ref
+        .watch(householdStreamProvider(householdId))
+        .value;
     final pendingOutboxStream = db.syncOutboxDao.watchPendingCount();
     final syncUrl = ref.watch(syncConfigProvider);
     final authUser = ref.watch(authUserProvider);
@@ -367,476 +405,709 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final themeMode = ref.watch(themeModeProvider);
     final dynamicColorEnabled = ref.watch(dynamicColorProvider);
 
+    final householdName =
+        householdRecord?.name ??
+        (authUser?.name ??
+            (authUser?.email != null
+                ? '${authUser!.email.split('@').first}’s Kitchen'
+                : 'My Kitchen'));
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _sectionHeader('HOUSEHOLD & SYNC', theme, scheme),
-          // Household Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: scheme.primaryContainer,
-                      child: Icon(
-                        Icons.home_outlined,
-                        color: scheme.onPrimaryContainer,
-                      ),
+      body: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          const SliverAppBar(title: Text('Settings'), pinned: true),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Household & Sync Section Card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: scheme.outlineVariant),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'My Kitchen',
-                            style: theme.textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Household ID: ${householdId.substring(0, 8)}…',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                const Divider(),
-                const SizedBox(height: 16),
-                Text(
-                  'INVITE FAMILY MEMBERS',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.secondary,
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _inviteCode ??
-                            (authUser == null
-                                ? 'Sign in needed'
-                                : 'Tap refresh to create a code'),
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          letterSpacing: _inviteCode == null ? 0 : 4,
-                          fontSize: _inviteCode == null ? 18 : null,
-                          fontWeight: FontWeight.bold,
-                          color: scheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      IconButton.filledTonal(
-                        onPressed: _isGeneratingCode ? null : _generateCode,
-                        icon: _isGeneratingCode
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.refresh),
-                        tooltip: 'Generate new code',
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _shareInviteLink,
-                    icon: const Icon(Icons.share_outlined),
-                    label: const Text('Share Invite Link'),
-                    style: FilledButton.styleFrom(shape: const StadiumBorder()),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Join Household Section
-          Text(
-            'JOIN A HOUSEHOLD',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _joinController,
-            decoration: InputDecoration(
-              labelText: 'Invite code',
-              hintText: 'ABC123',
-              prefixIcon: const Icon(Icons.vpn_key_outlined),
-              filled: true,
-              fillColor: scheme.surfaceContainerLowest,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            textCapitalization: TextCapitalization.characters,
-            onSubmitted: (_) => _joinHousehold(),
-          ),
-          if (_joinError != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _joinError!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.error,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _isJoining ? null : _joinHousehold,
-              icon: _isJoining
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.group_add_outlined),
-              label: const Text('Join Household'),
-              style: OutlinedButton.styleFrom(
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Current Household Tile
-          ListTile(
-            leading: Icon(Icons.home_outlined, color: scheme.primary),
-            title: const Text('Current household'),
-            subtitle: Text(householdId),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-            tileColor: scheme.surfaceContainerLowest,
-            trailing:
-                householdId == CurrentHouseholdIdNotifier.defaultHouseholdId
-                ? null
-                : TextButton(
-                    onPressed: () async {
-                      await ref
-                          .read(currentHouseholdIdProvider.notifier)
-                          .setHouseholdId(
-                            CurrentHouseholdIdNotifier.defaultHouseholdId,
-                          );
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Switched to default household.'),
-                          ),
-                        );
-                      }
-                    },
-                    child: const Text('Leave'),
-                  ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Vercel Sync Domain Config Tile
-          ListTile(
-            leading: CircleAvatar(
-              backgroundColor: scheme.tertiaryContainer,
-              child: Icon(Icons.cloud_sync, color: scheme.onTertiaryContainer),
-            ),
-            title: const Text('Vercel Sync Endpoint'),
-            subtitle: Text(syncUrl),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-            tileColor: scheme.surfaceContainerLowest,
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const SyncOnboardingScreen(),
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 24),
-
-          _sectionHeader('ACCOUNT', theme, scheme),
-
-          // Plated Account Tile
-          ListTile(
-            leading: const Icon(Icons.person_outline),
-            title: Text(authUser?.email ?? 'Not signed in'),
-            subtitle: Text(
-              authUser == null
-                  ? 'Sign in to sync across devices'
-                  : 'Plated account',
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            tileColor: scheme.surfaceContainerLowest,
-            trailing: authUser == null
-                ? const Icon(Icons.chevron_right)
-                : IconButton(
-                    icon: const Icon(Icons.logout),
-                    tooltip: 'Sign out',
-                    onPressed: () async {
-                      await ref.read(authUserProvider.notifier).signOut();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Signed out.')),
-                        );
-                      }
-                    },
-                  ),
-            onTap: authUser == null
-                ? () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const AuthScreen(),
-                      ),
-                    );
-                  }
-                : null,
-          ),
-
-          const SizedBox(height: 24),
-
-          _sectionHeader('APPEARANCE', theme, scheme),
-
-          for (final (mode, label, icon) in [
-            (ThemeMode.system, 'System', Icons.brightness_auto_outlined),
-            (ThemeMode.light, 'Light', Icons.light_mode_outlined),
-            (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
-          ])
-            ListTile(
-              leading: Icon(icon, color: scheme.primary),
-              title: Text(label),
-              subtitle: Text(
-                mode == ThemeMode.system
-                    ? 'Follow the device setting'
-                    : mode == ThemeMode.light
-                    ? 'Always use the light theme'
-                    : 'Always use the dark theme',
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: scheme.outlineVariant),
-              ),
-              tileColor: scheme.surfaceContainerLowest,
-              trailing: themeMode == mode
-                  ? Icon(Icons.check, color: scheme.primary)
-                  : null,
-              onTap: () {
-                ref.read(themeModeProvider.notifier).setThemeMode(mode);
-                PlatedHaptics.checkboxToggle();
-              },
-            ),
-          const SizedBox(height: 8),
-          SwitchListTile(
-            title: const Text('Dynamic color'),
-            subtitle: const Text(
-              'Use your device wallpaper colors (Android Monet). '
-              'Off keeps the Plated culinary palette.',
-            ),
-            value: dynamicColorEnabled,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-            tileColor: scheme.surfaceContainerLowest,
-            onChanged: (enabled) =>
-                ref.read(dynamicColorProvider.notifier).setEnabled(enabled),
-          ),
-
-          if (pendingInviteCode != null) ...[
-            const SizedBox(height: 24),
-            ListTile(
-              leading: const Icon(Icons.vpn_key_outlined),
-              title: Text('Invite code ready: $pendingInviteCode'),
-              subtitle: const Text(
-                'Received from an invite link and copied to your clipboard',
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              tileColor: scheme.surfaceContainerLowest,
-              trailing: IconButton(
-                icon: const Icon(Icons.close),
-                tooltip: 'Dismiss',
-                onPressed: () =>
-                    ref.read(pendingInviteCodeProvider.notifier).clear(),
-              ),
-              onTap: () => _joinController.text = pendingInviteCode,
-            ),
-          ],
-
-          const SizedBox(height: 24),
-
-          // Sync Status Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Cloud Sync Status',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                StreamBuilder<int>(
-                  stream: pendingOutboxStream,
-                  builder: (context, snapshot) {
-                    final pendingCount = snapshot.data ?? 0;
-                    return Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          pendingCount > 0
-                              ? Icons.sync
-                              : Icons.cloud_done_outlined,
-                          color: pendingCount > 0
-                              ? scheme.tertiary
-                              : Colors.green,
+                        Text(
+                          'HOUSEHOLD & SYNC',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 24,
+                              backgroundColor: scheme.primaryContainer,
+                              child: Icon(
+                                Icons.home_outlined,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    householdName,
+                                    style: theme.textTheme.headlineSmall,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Household ID: ${householdId.substring(0, 8)}…',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        const Divider(),
+                        const SizedBox(height: 16),
+                        Text(
+                          'INVITE FAMILY MEMBERS',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.secondary,
+                            letterSpacing: 1.4,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Row(
                             children: [
-                              Text(
-                                pendingCount > 0
-                                    ? '$pendingCount pending mutation${pendingCount == 1 ? '' : 's'} in outbox'
-                                    : 'All changes synced to cloud',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                              Flexible(
+                                child: Text(
+                                  _inviteCode ??
+                                      (authUser == null
+                                          ? 'Sign in needed'
+                                          : 'Tap refresh to create a code'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.headlineMedium
+                                      ?.copyWith(
+                                        letterSpacing: _inviteCode == null
+                                            ? 0
+                                            : 4,
+                                        fontSize: _inviteCode == null
+                                            ? 18
+                                            : null,
+                                        fontWeight: FontWeight.bold,
+                                        color: scheme.primary,
+                                      ),
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Last synced: Just now',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                              const SizedBox(width: 12),
+                              IconButton.filledTonal(
+                                onPressed: _isGeneratingCode
+                                    ? null
+                                    : _generateCode,
+                                icon: _isGeneratingCode
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.refresh),
+                                tooltip: 'Generate new code',
                               ),
                             ],
                           ),
                         ),
-                        FilledButton.tonal(
-                          onPressed: _isSyncing ? null : _syncNow,
-                          child: _isSyncing
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _shareInviteLink,
+                            icon: const Icon(Icons.share_outlined),
+                            label: const Text('Share Invite Link'),
+                            style: FilledButton.styleFrom(
+                              shape: const StadiumBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'JOIN A HOUSEHOLD',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.secondary,
+                            letterSpacing: 1.4,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _joinController,
+                          decoration: InputDecoration(
+                            labelText: 'Invite code',
+                            hintText: 'ABC123',
+                            prefixIcon: const Icon(Icons.vpn_key_outlined),
+                            filled: true,
+                            fillColor: scheme.surfaceContainerHigh,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          textCapitalization: TextCapitalization.characters,
+                          onSubmitted: (_) => _joinHousehold(),
+                        ),
+                        if (_joinError != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _joinError!,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _isJoining ? null : _joinHousehold,
+                            icon: _isJoining
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.group_add_outlined),
+                            label: const Text('Join Household'),
+                            style: OutlinedButton.styleFrom(
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ListTile(
+                          leading: Icon(
+                            Icons.home_outlined,
+                            color: scheme.primary,
+                          ),
+                          title: const Text('Current household'),
+                          subtitle: Text(householdId),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
+                          trailing:
+                              householdId ==
+                                  CurrentHouseholdIdNotifier.defaultHouseholdId
+                              ? null
+                              : TextButton(
+                                  onPressed: () async {
+                                    await ref
+                                        .read(
+                                          currentHouseholdIdProvider.notifier,
+                                        )
+                                        .setHouseholdId(
+                                          CurrentHouseholdIdNotifier
+                                              .defaultHouseholdId,
+                                        );
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Switched to default household.',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  child: const Text('Leave'),
+                                ),
+                        ),
+                        const SizedBox(height: 12),
+                        ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: scheme.tertiaryContainer,
+                            child: Icon(
+                              Icons.cloud_sync,
+                              color: scheme.onTertiaryContainer,
+                            ),
+                          ),
+                          title: const Text('Vercel Sync Endpoint'),
+                          subtitle: Text(syncUrl),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const SyncOnboardingScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // 2. Account Section Card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ACCOUNT',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ListTile(
+                          leading: const Icon(Icons.person_outline),
+                          title: Text(authUser?.email ?? 'Not signed in'),
+                          subtitle: Text(
+                            authUser == null
+                                ? 'Sign in to sync across devices'
+                                : 'Plated account',
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
+                          trailing: authUser == null
+                              ? const Icon(Icons.chevron_right)
+                              : IconButton(
+                                  icon: const Icon(Icons.logout),
+                                  tooltip: 'Sign out',
+                                  onPressed: () async {
+                                    await ref
+                                        .read(authUserProvider.notifier)
+                                        .signOut();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Signed out.'),
+                                            ),
+                                          );
+                                    }
+                                  },
+                                ),
+                          onTap: authUser == null
+                              ? () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (context) => const AuthScreen(),
+                                    ),
+                                  );
+                                }
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // 3. Appearance & Sync Status Section Card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'APPEARANCE',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        for (final (mode, label, icon) in [
+                          (
+                            ThemeMode.system,
+                            'System',
+                            Icons.brightness_auto_outlined,
+                          ),
+                          (ThemeMode.light, 'Light', Icons.light_mode_outlined),
+                          (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+                        ]) ...[
+                          ListTile(
+                            leading: Icon(icon, color: scheme.primary),
+                            title: Text(label),
+                            subtitle: Text(
+                              mode == ThemeMode.system
+                                  ? 'Follow the device setting'
+                                  : mode == ThemeMode.light
+                                  ? 'Always use the light theme'
+                                  : 'Always use the dark theme',
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: BorderSide(color: scheme.outlineVariant),
+                            ),
+                            tileColor: Colors.transparent,
+                            trailing: themeMode == mode
+                                ? Icon(Icons.check, color: scheme.primary)
+                                : null,
+                            onTap: () {
+                              ref
+                                  .read(themeModeProvider.notifier)
+                                  .setThemeMode(mode);
+                              PlatedHaptics.checkboxToggle();
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        SwitchListTile(
+                          title: const Text('Dynamic color'),
+                          subtitle: const Text(
+                            'Use your device wallpaper colors (Android Monet). '
+                            'Off keeps the Plated culinary palette.',
+                          ),
+                          value: dynamicColorEnabled,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
+                          onChanged: (enabled) => ref
+                              .read(dynamicColorProvider.notifier)
+                              .setEnabled(enabled),
+                        ),
+                        if (pendingInviteCode != null) ...[
+                          const SizedBox(height: 12),
+                          ListTile(
+                            leading: const Icon(Icons.vpn_key_outlined),
+                            title: Text(
+                              'Invite code ready: $pendingInviteCode',
+                            ),
+                            subtitle: const Text(
+                              'Received from an invite link and copied to your clipboard',
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: BorderSide(color: scheme.outlineVariant),
+                            ),
+                            tileColor: Colors.transparent,
+                            trailing: IconButton(
+                              icon: const Icon(Icons.close),
+                              tooltip: 'Dismiss',
+                              onPressed: () => ref
+                                  .read(pendingInviteCodeProvider.notifier)
+                                  .clear(),
+                            ),
+                            onTap: () =>
+                                _joinController.text = pendingInviteCode,
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+                        const Divider(),
+                        const SizedBox(height: 16),
+                        Text(
+                          'CLOUD SYNC STATUS',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.secondary,
+                            letterSpacing: 1.4,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: StreamBuilder<int>(
+                            stream: pendingOutboxStream,
+                            builder: (context, snapshot) {
+                              final pendingCount = snapshot.data ?? 0;
+                              return Row(
+                                children: [
+                                  Icon(
+                                    pendingCount > 0
+                                        ? Icons.sync
+                                        : Icons.cloud_done_outlined,
+                                    color: pendingCount > 0
+                                        ? scheme.tertiary
+                                        : Colors.green,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          pendingCount > 0
+                                              ? '$pendingCount pending mutation${pendingCount == 1 ? '' : 's'} in outbox'
+                                              : 'All changes synced to cloud',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Last synced: Just now',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  FilledButton.tonal(
+                                    onPressed: _isSyncing ? null : _syncNow,
+                                    child: _isSyncing
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Text('Sync Now'),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // 4. Voice Section Card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'VOICE',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ListTile(
+                          leading: Icon(
+                            Icons.mic_outlined,
+                            color: scheme.primary,
+                          ),
+                          title: const Text('Voice control pack (Whisper)'),
+                          subtitle: Text(
+                            _voicePackDownloaded == null
+                                ? 'Checking…'
+                                : _voicePackDownloaded!
+                                ? 'Downloaded · on-device speech recognition'
+                                : 'Not downloaded · about 153 MB',
+                          ),
+                          trailing: _voicePackBusy
                               ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
+                                  width: 18,
+                                  height: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text('Sync Now'),
+                              : (_voicePackDownloaded ?? false)
+                              ? TextButton(
+                                  onPressed: _deleteVoicePack,
+                                  child: const Text('Delete'),
+                                )
+                              : FilledButton.tonal(
+                                  onPressed: _downloadVoicePack,
+                                  child: const Text('Download'),
+                                ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
                         ),
                       ],
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          _sectionHeader('VOICE', theme, scheme),
-
-          ListTile(
-            leading: Icon(Icons.mic_outlined, color: scheme.primary),
-            title: const Text('Voice control pack (Whisper)'),
-            subtitle: Text(
-              _voicePackDownloaded == null
-                  ? 'Checking…'
-                  : _voicePackDownloaded!
-                  ? 'Downloaded · on-device speech recognition'
-                  : 'Not downloaded · about 153 MB',
-            ),
-            trailing: _voicePackBusy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : (_voicePackDownloaded ?? false)
-                ? TextButton(
-                    onPressed: _deleteVoicePack,
-                    child: const Text('Delete'),
-                  )
-                : FilledButton.tonal(
-                    onPressed: _downloadVoicePack,
-                    child: const Text('Download'),
+                    ),
                   ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-            tileColor: scheme.surfaceContainerLowest,
-          ),
 
-          const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-          _sectionHeader('ABOUT', theme, scheme),
+                  // 5. Export & Backup Section Card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'EXPORT & BACKUP',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ListTile(
+                          leading: Icon(
+                            Icons.backup_outlined,
+                            color: scheme.primary,
+                          ),
+                          title: const Text('Export Full Backup (JSON)'),
+                          subtitle: const Text(
+                            'All recipes, cookbooks, pantry, and grocery items',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
+                          onTap: _exportBackupJson,
+                        ),
+                        const SizedBox(height: 12),
+                        ListTile(
+                          leading: Icon(
+                            Icons.inventory_2_outlined,
+                            color: scheme.primary,
+                          ),
+                          title: const Text('Export Pantry Inventory (CSV)'),
+                          subtitle: const Text(
+                            'Pantry items, quantities, and expiration dates',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
+                          onTap: _exportPantryCsv,
+                        ),
+                        const SizedBox(height: 12),
+                        ListTile(
+                          leading: Icon(
+                            Icons.shopping_cart_outlined,
+                            color: scheme.primary,
+                          ),
+                          title: const Text('Export Grocery List'),
+                          subtitle: const Text(
+                            'Grocery items grouped by supermarket aisle',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
+                          onTap: _exportGroceryText,
+                        ),
+                      ],
+                    ),
+                  ),
 
-          ListTile(
-            leading: Icon(Icons.info_outline, color: scheme.primary),
-            title: const Text('Plated'),
-            subtitle: const Text(
-              'Offline-first family recipe box\n'
-              'Sync backend: platedapp.vercel.app',
+                  const SizedBox(height: 24),
+
+                  // 6. About Section Card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ABOUT',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ListTile(
+                          leading: Icon(
+                            Icons.info_outline,
+                            color: scheme.primary,
+                          ),
+                          title: const Text('Plated'),
+                          subtitle: const Text(
+                            'Offline-first family recipe box\n'
+                            'Sync backend: platedapp.vercel.app',
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: scheme.outlineVariant),
+                          ),
+                          tileColor: Colors.transparent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-            tileColor: scheme.surfaceContainerLowest,
           ),
         ],
       ),

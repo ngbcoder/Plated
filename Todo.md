@@ -153,9 +153,9 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [x] Voice macro: "Set timer for X minutes" (parser shared with inline timer extraction)
 
 ### 2.4 Cook Mode polish
-- [ ] Persistent floating timer tray that survives leaving Cook Mode
-- [ ] Quick actions: “Repeat last timer” and “+1 minute”
-- [ ] Expanded voice macros: “How much longer?”, “What temperature?”, “Scale to X servings”
+- [x] Persistent floating timer tray that survives leaving Cook Mode
+- [x] Quick actions: “Repeat last timer” and “+1 minute”
+- [x] Expanded voice macros: “How much longer?”, “What temperature?”, “Scale to X servings”
 - [ ] Optional step-by-step photo / short video attachment support
 
 ---
@@ -239,6 +239,12 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] Full encrypted local backup / restore (recipes + pantry + meal plans + grocery)
 - [ ] Share recipe as link or image card (for non-Plated users)
 
+### 5.6 Better Onboarding Flow
+- [ ] Interactive multi-step first-run walkthrough (Welcome to Plated, Recipe Box introduction, Family Sync & Household setup, Voice control introduction)
+- [ ] Quick sample recipe bundle pre-population on fresh install (so users immediately see sample recipes instead of an empty screen)
+- [ ] Guided Vercel sync endpoint configuration helper with instant connection test card
+- [ ] Graceful permission requests (exact alarms, microphone for voice control, notifications) with contextual explanations
+
 ### 5.3 Launch readiness
 - [ ] Rate limiting across all edge endpoints
 - [ ] Vercel Hobby → Pro transition
@@ -306,3 +312,4 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - **1.8:** Implemented Paprika recipe importer (`lib/features/importer/paprika_importer.dart`) handling `.paprikarecipes` (ZIP) and `.paprikarecipe` (GZip/JSON) formats, human duration parsing, category-to-cookbook mapping, idempotent upserts by Paprika UID, import bottom sheet (`import_dialog.dart`), and reactive SQLite database stream binding to `RecipeBoxScreen`.
 - **3.1:** Implemented Vercel serverless
 - **Todo update (2026-12-16):** Added Cook Mode polish (2.4), expanded import & capture improvements under 5.1, and new Export options section (5.5).
+- **Settings fix:** Updated `HouseholdScreen` to use `CustomScrollView` with `SliverAppBar` and `SliverToBoxAdapter` for seamless scrolling and overscroll mechanics in the settings menu.

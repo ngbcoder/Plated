@@ -130,12 +130,23 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
     }).toList();
 
     final cookbookSummaries = cookbooksList.map((cb) {
-      final count = recipesList.where((r) => r.cookbookId == cb.id).length;
+      final cookbookRecipes = recipesList
+          .where((r) => r.cookbookId == cb.id)
+          .toList();
+      final count = cookbookRecipes.length;
+      final sampleRecipe =
+          cookbookRecipes
+              .where(
+                (r) => r.photoPath != null && File(r.photoPath!).existsSync(),
+              )
+              .firstOrNull ??
+          (cookbookRecipes.isNotEmpty ? cookbookRecipes.first : null);
       return CookbookSummary(
         name: cb.name,
         recipeCount: count,
         gradientStart: _colorForHash(cb.name, false),
         gradientEnd: _colorForHash(cb.name, true),
+        sampleRecipePhotoPath: sampleRecipe?.photoPath,
       );
     }).toList();
 
@@ -420,18 +431,43 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    height: 56,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(cookbook.gradientStart),
-                          Color(cookbook.gradientEnd),
-                        ],
-                      ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final imageHeight = constraints.maxHeight < 54
+                            ? constraints.maxHeight
+                            : 54.0;
+                        return SizedBox(
+                          height: imageHeight,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child:
+                                cookbook.sampleRecipePhotoPath != null &&
+                                    File(cookbook.sampleRecipePhotoPath!)
+                                        .existsSync()
+                                ? Image.file(
+                                    File(cookbook.sampleRecipePhotoPath!),
+                                    fit: BoxFit.cover,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                  )
+                                : Container(
+                                    key: const ValueKey('cookbook_image'),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(12),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Color(cookbook.gradientStart),
+                                          Color(cookbook.gradientEnd),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 9),
@@ -446,6 +482,8 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

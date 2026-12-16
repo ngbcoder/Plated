@@ -14,6 +14,7 @@ import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
 import 'cook_mode_screen.dart';
 import 'recipe_edit_screen.dart';
+import 'recipe_export_service.dart';
 import 'recipe_scaler.dart';
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
@@ -218,6 +219,30 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     icon: const Icon(Icons.share_outlined, color: Colors.white),
                     tooltip: 'Share recipe',
                     onPressed: () => _shareRecipe(recipe),
+                  ),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert, color: Colors.white),
+                    tooltip: 'More options',
+                    onSelected: (value) async {
+                      if (value == 'export_json') {
+                        final jsonStr = const JsonEncoder.withIndent('  ')
+                            .convert(recipe.toJson());
+                        final exportService = ref.read(
+                          recipeExportServiceProvider,
+                        );
+                        await exportService.shareFile(
+                          jsonStr,
+                          'recipe_${recipe.title.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}.json',
+                          'Export ${recipe.title}',
+                        );
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'export_json',
+                        child: Text('Export recipe as JSON'),
+                      ),
+                    ],
                   ),
                   IconButton(
                     icon: const Icon(Icons.edit_outlined, color: Colors.white),

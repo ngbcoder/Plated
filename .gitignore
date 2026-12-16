@@ -54,3 +54,4 @@ android/key.properties
 .widget_preview/
 .vercel
 .env*
+session-*.md

@@ -1,19 +1,52 @@
-const { Ratelimit } = require('@upstash/ratelimit');
-const { Redis } = require('@upstash/redis');
 const { authenticate } = require('./_auth');
 const { sql, ensureMemberOrClaim } = require('./_db');
 
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || '',
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || '',
-});
+async function checkRateLimit(userId) {
+  const now = Date.now();
+  const windowMs = 60000;
+  const maxRequests = 100;
+  const resetAt = now + windowMs;
 
-const ratelimit = new Ratelimit({
-  redis: redis,
-  limiter: Ratelimit.slidingWindow(100, '60 s'),
-  analytics: true,
-  prefix: 'plated_ratelimit',
-});
+  await sql`
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      reset_at BIGINT NOT NULL
+    );
+  `;
+
+  const rows = await sql`SELECT count, reset_at FROM rate_limits WHERE key = ${userId}`;
+  if (rows.length === 0 || Number(rows[0].reset_at) < now) {
+    await sql`
+      INSERT INTO rate_limits (key, count, reset_at)
+      VALUES (${userId}, 1, ${resetAt})
+      ON CONFLICT (key) DO UPDATE SET count = 1, reset_at = EXCLUDED.reset_at;
+    `;
+    return {
+      success: true,
+      limit: maxRequests,
+      remaining: maxRequests - 1,
+      reset: resetAt,
+    };
+  } else {
+    const currentCount = Number(rows[0].count);
+    if (currentCount >= maxRequests) {
+      return {
+        success: false,
+        limit: maxRequests,
+        remaining: 0,
+        reset: Number(rows[0].reset_at),
+      };
+    }
+    await sql`UPDATE rate_limits SET count = count + 1 WHERE key = ${userId}`;
+    return {
+      success: true,
+      limit: maxRequests,
+      remaining: maxRequests - currentCount - 1,
+      reset: Number(rows[0].reset_at),
+    };
+  }
+}
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -28,13 +61,15 @@ module.exports = async function handler(req, res) {
     }
     const userId = auth.userId;
 
-    const { success, limit, remaining, reset } = await ratelimit.limit(userId);
+    const { success, limit, remaining, reset } = await checkRateLimit(userId);
     res.setHeader('X-RateLimit-Limit', limit.toString());
     res.setHeader('X-RateLimit-Remaining', remaining.toString());
     res.setHeader('X-RateLimit-Reset', reset.toString());
 
     if (!success) {
-      return res.status(429).json({ error: 'Rate limit exceeded. Please try again later.' });
+      return res
+          .status(429)
+          .json({ error: 'Rate limit exceeded. Please try again later.' });
     }
 
     const { householdId, lastSyncAt = 0, mutations = [] } = req.body || {};

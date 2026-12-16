@@ -92,3 +92,12 @@ final cookbooksStreamProvider = StreamProvider.autoDispose<List<Cookbook>>((
 
   yield* db.cookbookDao.watchCookbooks(householdId);
 });
+
+/// Provider for watching household details.
+final householdStreamProvider = StreamProvider.family<Household?, String>((
+  ref,
+  householdId,
+) {
+  final db = ref.watch(databaseProvider);
+  return db.householdDao.watchHousehold(householdId);
+});

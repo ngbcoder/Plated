@@ -5,16 +5,20 @@ enum VoiceCommandType {
   previousStep,
   readIngredients,
   setTimer,
+  timeRemaining,
+  temperature,
+  scaleServings,
   unknown,
 }
 
 /// A hands-free voice macro recognized in Cook Mode.
 class VoiceCommand {
-  const VoiceCommand(this.type, {this.duration});
+  const VoiceCommand(this.type, {this.duration, this.servings});
 
   const VoiceCommand.unknown()
     : type = VoiceCommandType.unknown,
-      duration = null;
+      duration = null,
+      servings = null;
 
   static const nextStep = VoiceCommand(VoiceCommandType.nextStep);
   static const previousStep = VoiceCommand(VoiceCommandType.previousStep);
@@ -24,6 +28,9 @@ class VoiceCommand {
 
   /// Set only for [VoiceCommandType.setTimer].
   final Duration? duration;
+
+  /// Set only for [VoiceCommandType.scaleServings]: target serving count.
+  final int? servings;
 }
 
 /// Parses a recognized utterance into a Cook Mode voice macro:
@@ -58,5 +65,40 @@ VoiceCommand parseVoiceCommand(String utterance) {
       text.contains('what ingredients')) {
     return VoiceCommand.readIngredients;
   }
+
+  if (text.contains('how much longer') ||
+      text.contains('time remaining') ||
+      text.contains('time left') ||
+      text.contains('how long left')) {
+    return const VoiceCommand(VoiceCommandType.timeRemaining);
+  }
+
+  if (text.contains('temperature') ||
+      text.contains('how hot') ||
+      text.contains('what temperature') ||
+      text.contains('at what')) {
+    return const VoiceCommand(VoiceCommandType.temperature);
+  }
+
+  final scaleMatch = RegExp(
+    r'scale\s+(?:to\s+)?(\d+)\s*(?:servings?|people)?\b',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (scaleMatch != null) {
+    final servings = int.tryParse(scaleMatch.group(1)!);
+    if (servings != null && servings > 0) {
+      return VoiceCommand(VoiceCommandType.scaleServings, servings: servings);
+    }
+  }
+  if (text.contains('set servings') || text.contains('servings to')) {
+    final digits = RegExp(r'(\d+)').firstMatch(text);
+    if (digits != null) {
+      final servings = int.tryParse(digits.group(1)!);
+      if (servings != null && servings > 0) {
+        return VoiceCommand(VoiceCommandType.scaleServings, servings: servings);
+      }
+    }
+  }
+
   return const VoiceCommand.unknown();
 }

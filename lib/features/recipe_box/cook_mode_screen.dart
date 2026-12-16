@@ -149,6 +149,40 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     await _speak('Ingredients: $lines');
   }
 
+  /// Speaks the remaining time of the earliest active cook timer, if any.
+  Future<void> _speakTimeRemaining() async {
+    final timers = ref.read(cookTimersProvider);
+    if (timers.isEmpty) {
+      await _speak('No active timers.');
+      return;
+    }
+    final active = timers.where((t) => !t.isExpired).toList();
+    if (active.isEmpty) {
+      await _speak('No active timers.');
+      return;
+    }
+    active.sort((a, b) => a.remaining.compareTo(b.remaining));
+    final nearest = active.first;
+    await _speak(
+      '${nearest.label} has ${_formatDuration(nearest.remaining)} remaining.',
+    );
+  }
+
+  /// Speaks a temperature (e.g. "375°F" / "180°C") mentioned in the current
+  /// step, if one is present.
+  Future<void> _speakTemperature() async {
+    if (_steps.isEmpty) return;
+    final match = RegExp(
+      r'(\d+(?:\.\d+)?)\s*(°?\s*[cf])\b',
+      caseSensitive: false,
+    ).firstMatch(_scaledStepText(_steps[_index]));
+    if (match == null) {
+      await _speak('No temperature in this step.');
+      return;
+    }
+    await _speak('${match.group(1)} degrees ${match.group(2)!.toUpperCase()}.');
+  }
+
   Future<void> _startTimer({
     required String label,
     required Duration duration,
@@ -189,6 +223,16 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
               stepIndex: _index,
             ),
           );
+        }
+      case VoiceCommandType.timeRemaining:
+        unawaited(_speakTimeRemaining());
+      case VoiceCommandType.temperature:
+        unawaited(_speakTemperature());
+      case VoiceCommandType.scaleServings:
+        final target = command.servings;
+        if (target != null && target > 0 && target != _servings) {
+          setState(() => _servings = target);
+          unawaited(_speak('Scaled to $target servings.'));
         }
       case VoiceCommandType.unknown:
         break;

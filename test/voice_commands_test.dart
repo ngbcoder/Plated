@@ -37,6 +37,47 @@ void main() {
       expect(parseVoiceCommand('').type, VoiceCommandType.unknown);
       expect(parseVoiceCommand('set timer').type, VoiceCommandType.unknown);
     });
+
+    test('time remaining macro', () {
+      expect(
+        parseVoiceCommand('how much longer').type,
+        VoiceCommandType.timeRemaining,
+      );
+      expect(
+        parseVoiceCommand('time remaining').type,
+        VoiceCommandType.timeRemaining,
+      );
+      expect(
+        parseVoiceCommand('how long left').type,
+        VoiceCommandType.timeRemaining,
+      );
+    });
+
+    test('temperature macro', () {
+      expect(
+        parseVoiceCommand('what temperature').type,
+        VoiceCommandType.temperature,
+      );
+      expect(parseVoiceCommand('how hot').type, VoiceCommandType.temperature);
+      expect(
+        parseVoiceCommand('temperature').type,
+        VoiceCommandType.temperature,
+      );
+    });
+
+    test('scale servings macro carries the target count', () {
+      final command = parseVoiceCommand('scale to 6 servings');
+      expect(command.type, VoiceCommandType.scaleServings);
+      expect(command.servings, 6);
+
+      final people = parseVoiceCommand('scale to 4 people');
+      expect(people.type, VoiceCommandType.scaleServings);
+      expect(people.servings, 4);
+
+      final setServings = parseVoiceCommand('set servings to 8');
+      expect(setServings.type, VoiceCommandType.scaleServings);
+      expect(setServings.servings, 8);
+    });
   });
 
   group('pcm16leToFloat32', () {

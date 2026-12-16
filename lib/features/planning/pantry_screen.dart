@@ -274,24 +274,19 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                 decoration: decoration('Unit (g, ml,…)'),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField<StorageZone>(
-                initialValue: _zone,
-                decoration: decoration('Zone'),
-                items: [
-                  for (final zone in StorageZone.values)
-                    DropdownMenuItem(
-                      value: zone,
-                      child: Text(_zoneLabel(zone)),
-                    ),
-                ],
-                onChanged: (zone) {
-                  if (zone != null) setState(() => _zone = zone);
-                },
-              ),
-            ),
           ],
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<StorageZone>(
+          initialValue: _zone,
+          decoration: decoration('Zone'),
+          items: [
+            for (final zone in StorageZone.values)
+              DropdownMenuItem(value: zone, child: Text(_zoneLabel(zone))),
+          ],
+          onChanged: (zone) {
+            if (zone != null) setState(() => _zone = zone);
+          },
         ),
         const SizedBox(height: 12),
         Row(

@@ -43,12 +43,14 @@ class CookbookSummary {
     required this.recipeCount,
     required this.gradientStart,
     required this.gradientEnd,
+    this.sampleRecipePhotoPath,
   });
 
   final String name;
   final int recipeCount;
   final int gradientStart;
   final int gradientEnd;
+  final String? sampleRecipePhotoPath;
 }
 
 /// Multi-rule filter criteria for advanced search.
