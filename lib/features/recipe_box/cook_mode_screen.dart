@@ -630,6 +630,17 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (step.section != null) ...[
+            Text(
+              step.section!.toUpperCase(),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: scheme.secondary,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.6,
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
           Text(
             'STEP ${index + 1}',
             style: theme.textTheme.labelLarge?.copyWith(

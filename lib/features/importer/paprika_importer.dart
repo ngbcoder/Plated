@@ -3,11 +3,13 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:drift/drift.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/app_database.dart';
 import '../../data/tables.dart';
+import '../recipe_box/recipe_sections.dart';
 
 /// Parsed recipe data extracted from Paprika format.
 class PaprikaRecipe {
@@ -65,8 +67,157 @@ class ImportResult {
   });
 }
 
+/// Fetches remote photo bytes for [uri]; null means "no photo".
+/// Injectable so tests can import recipes with image URLs offline.
+typedef ImageBytesFetcher = Future<List<int>?> Function(Uri uri);
+
 class PaprikaImporter {
   static const _uuid = Uuid();
+
+  /// Upper bound for a downloaded recipe photo.
+  static const maxPhotoBytes = 20 * 1024 * 1024;
+
+  /// Default [ImageBytesFetcher]: a plain GET with a browser UA.
+  /// Non-200s, non-image content types, and oversized bodies fail
+  /// soft (null) — a missing photo must never fail an import.
+  static Future<List<int>?> fetchImageBytes(Uri uri) async {
+    try {
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 '
+                  '(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+              'Accept': 'image/*,*/*;q=0.8',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return null;
+      final contentType = response.headers['content-type'] ?? '';
+      if (contentType.isNotEmpty && !contentType.startsWith('image/')) {
+        return null;
+      }
+      final bytes = response.bodyBytes;
+      if (bytes.isEmpty || bytes.length > maxPhotoBytes) return null;
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// True if [value] is an http(s) URL (as opposed to Paprika's base64
+  /// photo data).
+  static bool isHttpUrl(String value) {
+    final uri = Uri.tryParse(value.trim());
+    return uri != null &&
+        (uri.isScheme('http') || uri.isScheme('https')) &&
+        uri.host.isNotEmpty;
+  }
+
+  /// True if [bytes] start with a known raster-image signature.
+  /// Rejects HTML error pages and SVG (no raster decoder on device).
+  static bool looksLikeImage(List<int> bytes) {
+    bool startsWith(List<int> magic, [int offset = 0]) {
+      if (bytes.length < offset + magic.length) return false;
+      for (var i = 0; i < magic.length; i++) {
+        if (bytes[offset + i] != magic[i]) return false;
+      }
+      return true;
+    }
+
+    if (startsWith([0xFF, 0xD8, 0xFF])) return true; // JPEG
+    if (startsWith([0x89, 0x50, 0x4E, 0x47])) return true; // PNG
+    if (startsWith('GIF8'.codeUnits)) return true; // GIF
+    if (startsWith('RIFF'.codeUnits) && startsWith('WEBP'.codeUnits, 8)) {
+      return true; // WebP
+    }
+    if (startsWith('BM'.codeUnits)) return true; // BMP
+    if (startsWith([0x49, 0x49, 0x2A, 0x00]) ||
+        startsWith([0x4D, 0x4D, 0x00, 0x2A])) {
+      return true; // TIFF
+    }
+    // AVIF/HEIC: ISO-BMFF `ftyp` brand box.
+    if (bytes.length >= 12 && startsWith('ftyp'.codeUnits, 4)) {
+      final brand = String.fromCharCodes(bytes.sublist(8, 12));
+      return {'avif', 'avis', 'mif1', 'msf1', 'heic', 'heix'}.contains(brand);
+    }
+    return false;
+  }
+
+  /// File extension (with dot) for photo [bytes], preferring the
+  /// sniffed format and falling back to [source]'s path extension.
+  static String photoExtensionFor(List<int> bytes, [String? source]) {
+    if (bytes.length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8) {
+      return '.jpg';
+    }
+    if (looksLikeImage(bytes)) {
+      if (bytes[0] == 0x89) return '.png';
+      if (bytes.length >= 12 &&
+          String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP') {
+        return '.webp';
+      }
+      if (bytes[0] == 0x47) return '.gif';
+      if (bytes.length >= 12 &&
+          String.fromCharCodes(bytes.sublist(4, 8)) == 'ftyp') {
+        return '.avif';
+      }
+      if (bytes[0] == 0x42) return '.bmp';
+      return '.tif';
+    }
+    final path = source != null ? Uri.tryParse(source)?.path ?? '' : '';
+    final dot = path.lastIndexOf('.');
+    if (dot >= 0) {
+      final ext = path.substring(dot).toLowerCase();
+      if ({
+        '.jpg',
+        '.jpeg',
+        '.png',
+        '.gif',
+        '.webp',
+        '.bmp',
+        '.tif',
+        '.tiff',
+        '.avif',
+      }.contains(ext)) {
+        return ext == '.jpeg' ? '.jpg' : ext;
+      }
+    }
+    return '.jpg';
+  }
+
+  /// Decodes/downlods photo bytes from a PaprikaRecipe `photoData`
+  /// value: an http(s) URL (web-clipped recipes) is fetched via
+  /// [fetcher]; anything else is treated as base64 (Paprika exports,
+  /// optionally a `data:` URI). Non-images yield null.
+  static Future<List<int>?> photoBytesFor(
+    String photoData, {
+    ImageBytesFetcher fetcher = fetchImageBytes,
+  }) async {
+    final value = photoData.trim();
+    if (value.isEmpty) return null;
+    try {
+      final List<int> bytes;
+      final uri = Uri.tryParse(value);
+      if (isHttpUrl(value) && uri != null) {
+        final fetched = await fetcher(uri);
+        if (fetched == null) return null;
+        bytes = fetched;
+      } else {
+        var base64Data = value;
+        if (base64Data.startsWith('data:')) {
+          final comma = base64Data.indexOf(',');
+          if (comma < 0) return null;
+          base64Data = base64Data.substring(comma + 1);
+        }
+        bytes = base64.decode(base64Data.replaceAll(RegExp(r'\s+'), ''));
+      }
+      if (bytes.isEmpty || bytes.length > maxPhotoBytes) return null;
+      return looksLikeImage(bytes) ? bytes : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Parse binary bytes of a `.paprikarecipes` (ZIP) or `.paprikarecipe` (GZip or raw JSON) file.
   List<PaprikaRecipe> parseFileBytes(List<int> bytes, String fileName) {
@@ -133,7 +284,9 @@ class PaprikaImporter {
     final ingredients = parseLines(ingredientsRaw);
 
     final directionsRaw = jsonMap['directions'] as String?;
-    final directions = parseLines(directionsRaw);
+    // Canonicalise any `--- Heading ---` section lines Paprika exports
+    // carry, and drop bare separator lines.
+    final directions = canonicalInstructionLines(parseLines(directionsRaw));
 
     final prepMinutes = parseTimeMinutes(
       jsonMap['prep_minutes'],
@@ -262,11 +415,19 @@ class PaprikaImporter {
   }
 
   /// Saves imported Paprika recipes into the SQLite database.
+  ///
+  /// Photos stored as URLs (web-clipped recipes) are downloaded via
+  /// [imageFetcher] (defaults to the static [fetchImageBytes]; tests
+  /// inject a fake) and written alongside base64 Paprika photos.
+  /// [photosDirectory] overrides the app-documents photo directory.
   Future<ImportResult> importToDatabase({
     required AppDatabase db,
     required String householdId,
     required List<PaprikaRecipe> paprikaRecipes,
+    ImageBytesFetcher? imageFetcher,
+    Directory? photosDirectory,
   }) async {
+    final fetchImage = imageFetcher ?? fetchImageBytes;
     int imported = 0;
     int skipped = 0;
     final errors = <String>[];
@@ -281,14 +442,21 @@ class PaprikaImporter {
     };
 
     Directory? photosDir;
-    try {
-      final docsDir = await getApplicationDocumentsDirectory();
-      photosDir = Directory('${docsDir.path}/recipe_photos');
+    if (photosDirectory != null) {
+      photosDir = photosDirectory;
       if (!photosDir.existsSync()) {
         photosDir.createSync(recursive: true);
       }
-    } catch (_) {
-      // Fall back safely if documents directory is unavailable in tests
+    } else {
+      try {
+        final docsDir = await getApplicationDocumentsDirectory();
+        photosDir = Directory('${docsDir.path}/recipe_photos');
+        if (!photosDir.existsSync()) {
+          photosDir.createSync(recursive: true);
+        }
+      } catch (_) {
+        // Fall back safely if documents directory is unavailable in tests
+      }
     }
 
     for (final pr in paprikaRecipes) {
@@ -319,20 +487,27 @@ class PaprikaImporter {
             ? pr.uid!
             : _uuid.v4();
 
-        // Save base64 photo if present
+        // Save the photo if present: download it when photoData is a
+        // URL (web-clipped recipes), decode it when it is Paprika
+        // base64. Either way it lands in the local photos directory,
+        // which is what the recipe screens display.
         String? photoPath;
         if (pr.photoData != null &&
-            pr.photoData!.isNotEmpty &&
+            pr.photoData!.trim().isNotEmpty &&
             photosDir != null) {
           try {
-            final bytes = base64.decode(
-              pr.photoData!.replaceAll(RegExp(r'\s+'), ''),
+            final bytes = await photoBytesFor(
+              pr.photoData!,
+              fetcher: fetchImage,
             );
-            final file = File('${photosDir.path}/$recipeId.jpg');
-            file.writeAsBytesSync(bytes);
-            photoPath = file.path;
+            if (bytes != null) {
+              final ext = photoExtensionFor(bytes, pr.photoData);
+              final file = File('${photosDir.path}/$recipeId$ext');
+              await file.writeAsBytes(bytes, flush: true);
+              photoPath = file.path;
+            }
           } catch (_) {
-            // Non-fatal if photo fails decoding
+            // Non-fatal if the photo fails to download or decode
           }
         }
 

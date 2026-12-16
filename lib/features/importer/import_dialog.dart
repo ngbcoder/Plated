@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
@@ -131,38 +132,34 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
     });
 
     try {
-      // Simulate fetching or parse demo HTML / Schema.org
-      const sampleHtml = '''
-        <html lang="en">
-          <head>
-            <script type="application/ld+json">
-            {
-              "@context": "https://schema.org/",
-              "@type": "Recipe",
-              "name": "Clipped Garlic Butter Shrimp",
-              "description": "Sizzling garlic butter shrimp ready in 10 minutes.",
-              "prepTime": "PT5M",
-              "cookTime": "PT5M",
-              "recipeYield": "3 servings",
-              "recipeIngredient": [
-                "1 lb shrimp, peeled and deveined",
-                "4 cloves garlic, minced",
-                "3 tbsp butter",
-                "Fresh parsley"
-              ],
-              "recipeInstructions": [
-                "Melt butter in skillet over medium-high heat.",
-                "Add garlic and shrimp, cooking 2-3 minutes per side until pink.",
-                "Garnish with parsley and serve warm."
-              ]
-            }
-            </script>
-          </head>
-          <body></body>
-        </html>
-      ''';
+      final uri = Uri.tryParse(url);
+      if (uri == null || (!uri.isScheme('http') && !uri.isScheme('https'))) {
+        _showResultDialog(
+          'Invalid URL',
+          'Please enter a valid http or https webpage URL.',
+        );
+        return;
+      }
 
-      final recipe = WebClipper.parseHtml(sampleHtml, sourceUrl: url);
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            },
+          )
+          .timeout(const Duration(seconds: 12));
+
+      if (response.statusCode != 200) {
+        _showResultDialog(
+          'Clipping Failed',
+          'Server returned status code ${response.statusCode}',
+        );
+        return;
+      }
+
+      final recipe = WebClipper.parseHtml(response.body, sourceUrl: url);
       if (recipe == null) {
         _showResultDialog(
           'Clipping Failed',
@@ -173,6 +170,10 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
 
       final db = ref.read(databaseProvider);
       final householdId = ref.read(currentHouseholdIdProvider);
+
+      if (mounted && PaprikaImporter.isHttpUrl(recipe.photoData ?? '')) {
+        setState(() => _statusMessage = 'Downloading recipe photo…');
+      }
 
       final importer = PaprikaImporter();
       await importer.importToDatabase(

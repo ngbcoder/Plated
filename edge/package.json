@@ -1,13 +1,28 @@
 {
-  "name": "plated-edge-sync",
+  "name": "plated-web",
   "version": "1.0.0",
-  "description": "Vercel Serverless Edge API for Plated family household sync (Plain JavaScript)",
-  "main": "api/index.js",
+  "private": true,
   "scripts": {
-    "build": "echo 'No build step required for JS functions'"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
   },
   "dependencies": {
+    "@neondatabase/auth": "^0.7.0-beta",
     "@neondatabase/serverless": "^0.10.4",
-    "jose": "^5.9.6"
+    "jose": "^5.10.0",
+    "next": "^15.1.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.10.10",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.3"
   }
 }

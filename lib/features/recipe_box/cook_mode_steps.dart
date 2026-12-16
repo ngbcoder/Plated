@@ -1,30 +1,53 @@
 import 'fuzzy_duplicates.dart';
 import 'recipe_scaler.dart';
+import 'recipe_sections.dart';
 
 /// One hands-free cooking step: a single plain-language action.
 class CookStep {
-  const CookStep({required this.text, this.ingredientLines = const []});
+  const CookStep({
+    required this.text,
+    this.ingredientLines = const [],
+    this.section,
+  });
 
   /// The step text as written in the recipe (unscaled).
   final String text;
 
   /// Raw ingredient lines this step references (for strikethrough).
   final List<String> ingredientLines;
+
+  /// Section heading this step belongs to (e.g. "Prep the meat"), or
+  /// null if the recipe has no section headings before this step.
+  /// Headings are context, never steps themselves.
+  final String? section;
 }
 
 /// Splits stored instruction lines into single-action cook steps and
 /// scales embedded quantities for serving adjustments.
 class CookModeSteps {
-  /// Splits instruction lines into steps: enumerations ("Step 1.", "2)")
-  /// and bullets are stripped, newlines and sentence boundaries split
-  /// actions, and tiny fragments merge into the previous step.
+  /// Splits instruction lines into steps: section headings ("Prep the
+  /// meat") are attached to their steps as context instead of becoming
+  /// steps, enumerations ("Step 1.", "2)") and bullets are stripped,
+  /// newlines and sentence boundaries split actions, and tiny fragments
+  /// merge into the previous step.
   static List<CookStep> splitSteps(
     List<String> instructionLines, {
     List<String> ingredients = const [],
   }) {
     final steps = <String>[];
+    final sections = <String?>[];
+    String? currentSection;
+    // True right after a heading: the next fragment starts a new step
+    // rather than merging into the previous section's last step.
+    var atSectionStart = false;
     for (final line in instructionLines) {
       for (final rawLine in line.split('\n')) {
+        final heading = sectionHeadingOf(rawLine);
+        if (heading != null) {
+          if (heading.isNotEmpty) currentSection = heading;
+          atSectionStart = true;
+          continue;
+        }
         final cleaned = _stripEnumeration(rawLine.trim());
         if (cleaned.isEmpty) continue;
         for (final sentence in _splitSentences(cleaned)) {
@@ -35,22 +58,24 @@ class CookModeSteps {
               !(trimmed.endsWith('.') ||
                   trimmed.endsWith('!') ||
                   trimmed.endsWith('?'));
-          if (steps.isNotEmpty && isFragment) {
+          if (steps.isNotEmpty && isFragment && !atSectionStart) {
             steps[steps.length - 1] = '${steps.last} $trimmed';
           } else {
             steps.add(trimmed);
+            sections.add(currentSection);
           }
+          atSectionStart = false;
         }
       }
     }
-    return steps
-        .map(
-          (text) => CookStep(
-            text: text,
-            ingredientLines: ingredientsForStep(text, ingredients),
-          ),
-        )
-        .toList();
+    return [
+      for (var i = 0; i < steps.length; i++)
+        CookStep(
+          text: steps[i],
+          ingredientLines: ingredientsForStep(steps[i], ingredients),
+          section: sections[i],
+        ),
+    ];
   }
 
   /// Ingredient lines (raw, as stored) whose canonical name appears in

@@ -48,7 +48,33 @@ async function checkRateLimit(userId) {
   }
 }
 
+// The web app shares this deployment (same origin by default), but a
+// locally-run web dev server may call the deployed API cross-origin
+// with an Authorization header, so answer CORS preflights and echo an
+// allowed Origin. Native mobile clients ignore these headers.
+// Override the allow-list with CORS_ALLOWED_ORIGINS (comma-separated).
+const CORS_ORIGINS = (process.env.CORS_ALLOWED_ORIGINS ||
+  'https://platedapp.vercel.app,http://localhost:3000')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && CORS_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+}
+
 module.exports = async function handler(req, res) {
+  applyCors(req, res);
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Allow-Methods', 'POST');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Max-Age', '86400');
+    return res.status(204).end();
+  }
   if (req.method !== 'POST') {
     res.setHeader('Allow', ['POST']);
     return res.status(405).json({ error: `Method ${req.method} Not Allowed` });

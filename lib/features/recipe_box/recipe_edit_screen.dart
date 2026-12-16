@@ -10,6 +10,7 @@ import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import 'fuzzy_duplicates.dart';
 import 'recipe_edit_service.dart';
+import 'recipe_sections.dart';
 
 /// Full-screen editor for an existing recipe. Saving persists through
 /// [RecipeEditService] (with a sync mutation); deleting soft-deletes
@@ -61,8 +62,10 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
       ).join('\n'),
     );
     _instructionsController = TextEditingController(
-      text: RecipeDuplicateCandidate.parseIngredientLines(
-        recipe.instructionsJson,
+      // Canonicalise legacy `--- Heading ---` lines to `## Heading`
+      // (and drop bare separators) so saving cleans them up.
+      text: canonicalInstructionLines(
+        RecipeDuplicateCandidate.parseIngredientLines(recipe.instructionsJson),
       ).join('\n'),
     );
     _notesController = TextEditingController(text: recipe.notes ?? '');

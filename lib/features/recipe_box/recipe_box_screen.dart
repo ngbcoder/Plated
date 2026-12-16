@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/database_provider.dart';
+import '../../shell/plated_wordmark.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
 import '../importer/import_dialog.dart';
@@ -204,59 +205,44 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
     final topPadding = MediaQuery.of(context).padding.top;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, topPadding + 16, 20, 16),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'YOUR KITCHEN',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.secondary,
-                    letterSpacing: 1.6,
-                    fontWeight: FontWeight.w700,
-                  ),
+          // Brand row: Plated wordmark top-left, actions top-right.
+          Row(
+            children: [
+              const PlatedWordmark(),
+              const Spacer(),
+              Badge(
+                isLabelVisible: duplicateCount > 0,
+                label: Text('$duplicateCount'),
+                child: IconButton.filledTonal(
+                  onPressed: _openDuplicateReview,
+                  icon: const Icon(Icons.copy_all_outlined),
+                  tooltip: 'Possible duplicates',
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Recipe Box',
-                  style: theme.textTheme.headlineLarge?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Badge(
-            isLabelVisible: duplicateCount > 0,
-            label: Text('$duplicateCount'),
-            child: IconButton.filledTonal(
-              onPressed: _openDuplicateReview,
-              icon: const Icon(Icons.copy_all_outlined),
-              tooltip: 'Possible duplicates',
-            ),
-          ),
-          const SizedBox(width: 8),
-          InkWell(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const HouseholdScreen(),
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(20),
-            child: CircleAvatar(
-              radius: 20,
-              backgroundColor: theme.colorScheme.secondary,
-              child: Icon(
-                Icons.settings_outlined,
-                color: theme.colorScheme.onSecondary,
-                size: 20,
               ),
-            ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const HouseholdScreen(),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: theme.colorScheme.secondary,
+                  child: Icon(
+                    Icons.settings_outlined,
+                    color: theme.colorScheme.onSecondary,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -568,16 +554,19 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text('${recipe.totalMinutes} min', style: metaStyle),
-                        const SizedBox(width: 10),
-                        Icon(Icons.star, size: 14, color: scheme.tertiary),
-                        const SizedBox(width: 4),
-                        Text(
-                          recipe.rating.toStringAsFixed(1),
-                          style: metaStyle?.copyWith(
-                            color: scheme.tertiary,
-                            fontWeight: FontWeight.w700,
+                        // No star for unrated recipes.
+                        if (recipe.rating > 0) ...[
+                          const SizedBox(width: 10),
+                          Icon(Icons.star, size: 14, color: scheme.tertiary),
+                          const SizedBox(width: 4),
+                          Text(
+                            recipe.rating.toStringAsFixed(1),
+                            style: metaStyle?.copyWith(
+                              color: scheme.tertiary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
+                        ],
                         if (recipe.isFavorite) ...[
                           const SizedBox(width: 10),
                           Icon(Icons.favorite, size: 14, color: scheme.primary),

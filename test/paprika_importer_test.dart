@@ -139,4 +139,138 @@ void main() {
       );
     });
   });
+
+  group('PaprikaImporter photo handling', () {
+    // Minimal JPEG signature bytes; content sniffing only needs magic.
+    final jpegBytes = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0xFF, 0xD9];
+
+    PaprikaRecipe recipeWithPhoto(String photoData) => PaprikaRecipe(
+      uid: 'photo-recipe-1',
+      name: 'Photo Recipe',
+      ingredients: const ['1 cup flour'],
+      directions: const ['Mix.'],
+      photoData: photoData,
+    );
+
+    test('isHttpUrl and looksLikeImage classify inputs', () {
+      expect(PaprikaImporter.isHttpUrl('https://example.com/a.jpg'), isTrue);
+      expect(PaprikaImporter.isHttpUrl('aGVsbG8='), isFalse);
+      expect(PaprikaImporter.looksLikeImage(jpegBytes), isTrue);
+      expect(
+        PaprikaImporter.looksLikeImage('<html>nope</html>'.codeUnits),
+        isFalse,
+      );
+      expect(
+        PaprikaImporter.photoExtensionFor([
+          0x89,
+          0x50,
+          0x4E,
+          0x47,
+          0x0D,
+          0x0A,
+        ], 'https://example.com/a.jpg'),
+        '.png',
+      );
+    });
+
+    test('URL photo is downloaded and saved locally', () async {
+      final tmp = Directory.systemTemp.createTempSync('plated_photo_test');
+      addTearDown(() {
+        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
+      Uri? requested;
+      final result = await importer.importToDatabase(
+        db: db,
+        householdId: householdId,
+        paprikaRecipes: [
+          recipeWithPhoto('https://example.com/images/dish.jpg'),
+        ],
+        imageFetcher: (uri) async {
+          requested = uri;
+          return jpegBytes;
+        },
+        photosDirectory: tmp,
+      );
+
+      expect(result.errors, isEmpty);
+      expect(requested.toString(), 'https://example.com/images/dish.jpg');
+
+      final recipes = await db.recipesDao.watchRecipes(householdId).first;
+      expect(recipes, hasLength(1));
+      final photoPath = recipes.first.photoPath;
+      expect(photoPath, isNotNull);
+      final file = File(photoPath!);
+      expect(file.existsSync(), isTrue);
+      expect(file.path, endsWith('.jpg'));
+      expect(await file.readAsBytes(), jpegBytes);
+    });
+
+    test('non-image download leaves recipe photoless but imported', () async {
+      final tmp = Directory.systemTemp.createTempSync('plated_photo_test');
+      addTearDown(() {
+        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
+      final result = await importer.importToDatabase(
+        db: db,
+        householdId: householdId,
+        paprikaRecipes: [
+          recipeWithPhoto('https://example.com/images/dish.jpg'),
+        ],
+        imageFetcher: (uri) async => '<html>404 Not Found</html>'.codeUnits,
+        photosDirectory: tmp,
+      );
+
+      expect(result.imported, 1);
+      final recipes = await db.recipesDao.watchRecipes(householdId).first;
+      expect(recipes.first.photoPath, isNull);
+    });
+
+    test(
+      'failed download (null) leaves recipe photoless but imported',
+      () async {
+        final tmp = Directory.systemTemp.createTempSync('plated_photo_test');
+        addTearDown(() {
+          if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+        });
+        final result = await importer.importToDatabase(
+          db: db,
+          householdId: householdId,
+          paprikaRecipes: [
+            recipeWithPhoto('https://example.com/images/dish.jpg'),
+          ],
+          imageFetcher: (uri) async => null,
+          photosDirectory: tmp,
+        );
+
+        expect(result.imported, 1);
+        final recipes = await db.recipesDao.watchRecipes(householdId).first;
+        expect(recipes.first.photoPath, isNull);
+      },
+    );
+
+    test('base64 Paprika photo still saves without downloading', () async {
+      final tmp = Directory.systemTemp.createTempSync('plated_photo_test');
+      addTearDown(() {
+        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
+      var fetchCalled = false;
+      final result = await importer.importToDatabase(
+        db: db,
+        householdId: householdId,
+        paprikaRecipes: [recipeWithPhoto(base64Encode(jpegBytes))],
+        imageFetcher: (uri) async {
+          fetchCalled = true;
+          return null;
+        },
+        photosDirectory: tmp,
+      );
+
+      expect(result.imported, 1);
+      expect(fetchCalled, isFalse);
+      final recipes = await db.recipesDao.watchRecipes(householdId).first;
+      final photoPath = recipes.first.photoPath;
+      expect(photoPath, isNotNull);
+      expect(await File(photoPath!).readAsBytes(), jpegBytes);
+    });
+  });
 }

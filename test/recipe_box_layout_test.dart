@@ -64,6 +64,10 @@ void main() {
       expect(find.text('1 recipe'), findsOneWidget);
 
       if (scale == 1.0) {
+        // The fixture recipe is unrated (rating 0): no star or "0.0".
+        expect(find.text('0.0'), findsNothing);
+        expect(find.byIcon(Icons.star), findsNothing);
+
         final image = find.byKey(const ValueKey('cookbook_image'));
         final size = tester.getSize(image);
         expect(size.width, 78);

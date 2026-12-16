@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:convert';
 
+import '../recipe_box/recipe_sections.dart';
 import 'paprika_importer.dart';
 
 /// Pure Dart Web Clipper for extracting Schema.org / JSON-LD Recipe data
@@ -83,14 +84,91 @@ class WebClipper {
     }
   }
 
+  static const _namedEntities = {
+    'amp': '&',
+    'lt': '<',
+    'gt': '>',
+    'quot': '"',
+    'apos': "'",
+    'nbsp': ' ',
+    'lsquo': '‘',
+    'rsquo': '’',
+    'ldquo': '“',
+    'rdquo': '”',
+    'hellip': '…',
+    'mdash': '—',
+    'ndash': '–',
+    'deg': '°',
+    'frac12': '½',
+    'frac14': '¼',
+    'frac34': '¾',
+    'frac13': '⅓',
+    'frac23': '⅔',
+    'times': '×',
+    'divide': '÷',
+    'plusmn': '±',
+    'middot': '·',
+    'bull': '•',
+    'micro': 'µ',
+    'copy': '©',
+    'reg': '®',
+    'trade': '™',
+  };
+
+  /// Strips HTML tags, decodes HTML entities (numeric, hex, and common
+  /// named ones — `&amp;` last so `&amp;lt;` stays literal), and
+  /// collapses whitespace to single spaces.
+  static String _cleanText(String text) {
+    var cleaned = text
+        .replaceAll(RegExp(r'<\s*br\s*/?\s*>', caseSensitive: false), ' ')
+        .replaceAll(
+          RegExp(r'</\s*(?:p|li|div|h[1-6])\s*>', caseSensitive: false),
+          ' ',
+        )
+        .replaceAll(RegExp(r'<[^>]+>'), '');
+
+    String charFor(int? code, String fallback) =>
+        (code != null && code >= 0 && code <= 0x10FFFF)
+        ? String.fromCharCode(code)
+        : fallback;
+    cleaned = cleaned.replaceAllMapped(
+      RegExp(r'&#(\d+);'),
+      (match) => charFor(int.tryParse(match.group(1)!), match.group(0)!),
+    );
+    cleaned = cleaned.replaceAllMapped(
+      RegExp(r'&#x([0-9a-fA-F]+);'),
+      (match) =>
+          charFor(int.tryParse(match.group(1)!, radix: 16), match.group(0)!),
+    );
+    _namedEntities.forEach((name, value) {
+      if (name != 'amp') {
+        cleaned = cleaned.replaceAll('&$name;', value);
+      }
+    });
+    cleaned = cleaned.replaceAll('&amp;', '&');
+
+    return cleaned.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  /// Cleans one instruction line, canonicalising any embedded section
+  /// heading (`## …` or legacy `--- … ---`). Returns null for bare
+  /// separator lines and empty results.
+  static String? _cleanInstructionLine(String line) {
+    final cleaned = _cleanText(line);
+    if (cleaned.isEmpty) return null;
+    return canonicalInstructionLine(cleaned);
+  }
+
   static PaprikaRecipe? _recipeFromJsonLdMap(
     Map<String, dynamic> map,
     String? sourceUrl,
   ) {
-    final name = (map['name'] as String?)?.trim();
-    if (name == null || name.isEmpty) return null;
+    final rawName = (map['name'] as String?)?.trim();
+    if (rawName == null || rawName.isEmpty) return null;
+    final name = _cleanText(rawName);
 
-    final description = (map['description'] as String?)?.trim();
+    final rawDesc = (map['description'] as String?)?.trim();
+    final description = rawDesc != null ? _cleanText(rawDesc) : null;
 
     // Ingredients
     final ingredientsList = <String>[];
@@ -98,14 +176,14 @@ class WebClipper {
     if (ingRaw is List) {
       for (final ing in ingRaw) {
         if (ing is String && ing.trim().isNotEmpty) {
-          ingredientsList.add(ing.trim());
+          ingredientsList.add(_cleanText(ing));
         }
       }
     } else if (ingRaw is String) {
       ingredientsList.addAll(
         ingRaw
             .split(RegExp(r'\r?\n'))
-            .map((s) => s.trim())
+            .map((s) => _cleanText(s))
             .where((s) => s.isNotEmpty),
       );
     }
@@ -138,27 +216,23 @@ class WebClipper {
       }
     }
 
-    // Image URL
-    String? imageUrl;
-    final imgNode = map['image'];
-    if (imgNode is String) {
-      imageUrl = imgNode.trim();
-    } else if (imgNode is List && imgNode.isNotEmpty) {
-      imageUrl = imgNode.first.toString().trim();
-    } else if (imgNode is Map<String, dynamic>) {
-      imageUrl = (imgNode['url'] as String?)?.trim();
-    }
+    // Image URL (string, list, or ImageObject), resolved against the
+    // page URL so relative and protocol-relative URLs download too.
+    final imageUrl = resolveImageUrl(
+      imageUrlFromNode(map['image']),
+      sourceUrl ?? map['url'] as String?,
+    );
 
     // Categories
     final categories = <String>[];
     final catRaw = map['recipeCategory'] ?? map['category'];
     if (catRaw is String) {
       categories.addAll(
-        catRaw.split(',').map((c) => c.trim()).where((c) => c.isNotEmpty),
+        catRaw.split(',').map((c) => _cleanText(c)).where((c) => c.isNotEmpty),
       );
     } else if (catRaw is List) {
       for (final c in catRaw) {
-        if (c is String) categories.add(c.trim());
+        if (c is String) categories.add(_cleanText(c));
       }
     }
 
@@ -173,42 +247,111 @@ class WebClipper {
       rating: rating,
       sourceUrl: sourceUrl ?? (map['url'] as String?),
       categories: categories,
-      photoData: imageUrl, // Stored as url or photo data reference
+      photoData: imageUrl,
     );
   }
 
   static void _parseInstructionsNode(dynamic node, List<String> out) {
     if (node is String) {
+      // Block-level breaks become line breaks before per-line cleaning,
+      // so `<p>`/`<br>`-separated steps stay separate lines.
+      final withBreaks = node
+          .replaceAll(RegExp(r'<\s*br\s*/?\s*>', caseSensitive: false), '\n')
+          .replaceAll(
+            RegExp(r'</\s*(?:p|li|div|h[1-6])\s*>', caseSensitive: false),
+            '\n',
+          );
       out.addAll(
-        node
+        withBreaks
             .split(RegExp(r'\r?\n'))
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty),
+            .map(_cleanInstructionLine)
+            .whereType<String>(),
       );
     } else if (node is List) {
       for (final item in node) {
         _parseInstructionsNode(item, out);
       }
     } else if (node is Map<String, dynamic>) {
-      final type = node['@type']?.toString().toLowerCase();
-      if (type == 'howtostep') {
-        final text = (node['text'] ?? node['name']) as String?;
-        if (text != null && text.trim().isNotEmpty) {
-          out.add(text.trim());
-        }
-      } else if (type == 'howtosection') {
-        final name = node['name'] as String?;
+      final types = _typeNames(node['@type']);
+      if (types.contains('howtosection')) {
+        // Section headings are context for the steps that follow, not
+        // steps themselves: store them as `## Heading` lines, which the
+        // detail view renders as headings and Cook Mode attaches to
+        // its steps instead of narrating them as actions.
+        final name = (node['name'] ?? node['text']) as String?;
         if (name != null && name.trim().isNotEmpty) {
-          out.add('--- $name ---');
+          final cleaned = _cleanText(name);
+          if (cleaned.isNotEmpty) {
+            out.add(formatSectionHeading(cleaned));
+          }
         }
         _parseInstructionsNode(node['itemListElement'], out);
+      } else if (types.contains('howtostep') ||
+          types.contains('howtodirection')) {
+        final text = (node['text'] ?? node['name']) as String?;
+        if (text != null && text.trim().isNotEmpty) {
+          final cleaned = _cleanInstructionLine(text);
+          if (cleaned != null) out.add(cleaned);
+        }
+        // Steps that nest their sub-steps instead of carrying text.
+        if (node['itemListElement'] != null) {
+          _parseInstructionsNode(node['itemListElement'], out);
+        }
       } else {
         final text = (node['text'] ?? node['name']) as String?;
         if (text != null && text.trim().isNotEmpty) {
-          out.add(text.trim());
+          final cleaned = _cleanInstructionLine(text);
+          if (cleaned != null) out.add(cleaned);
+        } else if (node['itemListElement'] != null) {
+          _parseInstructionsNode(node['itemListElement'], out);
         }
       }
     }
+  }
+
+  /// First usable URL from a schema.org `image` node: a string, a list
+  /// of strings/ImageObjects, or an ImageObject map (`url`/`contentUrl`).
+  static String? imageUrlFromNode(dynamic node) {
+    if (node is String) {
+      final trimmed = node.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+    if (node is List) {
+      for (final item in node) {
+        final url = imageUrlFromNode(item);
+        if (url != null) return url;
+      }
+      return null;
+    }
+    if (node is Map) {
+      final url = node['url'] ?? node['contentUrl'] ?? node['href'];
+      return url is String ? imageUrlFromNode(url) : null;
+    }
+    return null;
+  }
+
+  /// Resolves [image] against [baseUrl] (the recipe page URL). Absolute
+  /// URLs pass through; relative and protocol-relative (`//cdn/…`) URLs
+  /// are resolved; unresolvable values pass through unchanged.
+  static String? resolveImageUrl(String? image, String? baseUrl) {
+    if (image == null || image.trim().isEmpty) return null;
+    final trimmed = image.trim();
+    final parsed = Uri.tryParse(trimmed);
+    if (parsed != null && parsed.hasScheme) return trimmed;
+    final base = baseUrl != null ? Uri.tryParse(baseUrl) : null;
+    if (base != null && base.hasScheme && base.hasAuthority) {
+      return base.resolve(trimmed).toString();
+    }
+    return trimmed;
+  }
+
+  /// Lower-cased `@type` names: schema.org allows a string or a list.
+  static Set<String> _typeNames(dynamic type) {
+    if (type is String) return {type.toLowerCase()};
+    if (type is List) {
+      return type.map((t) => t.toString().toLowerCase()).toSet();
+    }
+    return const {};
   }
 
   static int parseIsoDuration(String? iso) {
@@ -260,19 +403,21 @@ class WebClipper {
         ).firstMatch(html);
 
     if (titleMatch == null) return null;
-    final title = titleMatch.group(1)!.trim();
+    final title = _cleanText(titleMatch.group(1)!);
 
     final descMatch = RegExp(
       r'<meta[^>]*property\s*=\s*["\x27]og:description["\x27][^>]*content\s*=\s*["\x27]([^"\x27]+)["\x27]',
       caseSensitive: false,
     ).firstMatch(html);
-    final description = descMatch?.group(1)?.trim();
+    final description = descMatch?.group(1) != null
+        ? _cleanText(descMatch!.group(1)!)
+        : null;
 
     final imageMatch = RegExp(
       r'<meta[^>]*property\s*=\s*["\x27]og:image["\x27][^>]*content\s*=\s*["\x27]([^"\x27]+)["\x27]',
       caseSensitive: false,
     ).firstMatch(html);
-    final imageUrl = imageMatch?.group(1)?.trim();
+    final imageUrl = resolveImageUrl(imageMatch?.group(1)?.trim(), sourceUrl);
 
     return PaprikaRecipe(
       name: title,

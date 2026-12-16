@@ -14,6 +14,7 @@ import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
 import 'cook_mode_screen.dart';
 import 'recipe_edit_screen.dart';
+import 'recipe_sections.dart';
 import 'recipe_export_service.dart';
 import 'recipe_scaler.dart';
 
@@ -147,6 +148,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             .cast<String>();
         final directions = (json.decode(recipe.instructionsJson) as List)
             .cast<String>();
+        // Step numbers count only real steps; section headings
+        // (`## …`, and legacy `--- … ---` from older imports) get 0.
+        final stepNumbers = <int>[];
+        var stepCount = 0;
+        for (final line in directions) {
+          if (sectionHeadingOf(line) != null) {
+            stepNumbers.add(0);
+          } else {
+            stepNumbers.add(++stepCount);
+          }
+        }
 
         final totalTime = (recipe.prepTimeMinutes + recipe.cookTimeMinutes) > 0
             ? (recipe.prepTimeMinutes + recipe.cookTimeMinutes)
@@ -279,15 +291,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                 ? 'Prep: ${recipe.prepTimeMinutes}m'
                                 : null,
                           ),
-                          const SizedBox(width: 12),
-                          _metaChip(
-                            context,
-                            icon: Icons.star,
-                            iconColor: scheme.tertiary,
-                            label: recipe.rating > 0
-                                ? '${recipe.rating}.0'
-                                : 'Unrated',
-                          ),
+                          // No rating chip (or star) for unrated recipes.
+                          if (recipe.rating > 0) ...[
+                            const SizedBox(width: 12),
+                            _metaChip(
+                              context,
+                              icon: Icons.star,
+                              iconColor: scheme.tertiary,
+                              label: '${recipe.rating}.0',
+                            ),
+                          ],
                           const Spacer(),
                           if (servings != baseServings)
                             TextButton.icon(
@@ -427,6 +440,22 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                             const SizedBox(height: 16),
                         itemBuilder: (context, index) {
                           final stepText = directions[index];
+                          final heading = sectionHeadingOf(stepText);
+                          if (heading != null) {
+                            if (heading.isEmpty) {
+                              return const Divider(height: 1);
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                heading,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            );
+                          }
                           final isDone = _completedSteps.contains(index);
 
                           return Material(
@@ -466,7 +495,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                               color: scheme.onPrimary,
                                             )
                                           : Text(
-                                              '${index + 1}',
+                                              '${stepNumbers[index]}',
                                               style: theme.textTheme.labelMedium
                                                   ?.copyWith(
                                                     color: scheme

@@ -33,6 +33,77 @@ void main() {
       expect(CookModeSteps.splitSteps(const []), isEmpty);
       expect(CookModeSteps.splitSteps(const ['', '  ']), isEmpty);
     });
+
+    test('legacy --- headings are context, not steps', () {
+      final steps = CookModeSteps.splitSteps([
+        '--- Prep the meat ---',
+        'Chop the meat into cubes. Season well.',
+        '--- Cook it ---',
+        'Sear the meat until browned.',
+      ]);
+
+      expect(steps.map((s) => s.text), [
+        'Chop the meat into cubes.',
+        'Season well.',
+        'Sear the meat until browned.',
+      ]);
+      expect(steps.map((s) => s.section), [
+        'Prep the meat',
+        'Prep the meat',
+        'Cook it',
+      ]);
+    });
+
+    test('markdown headings are context, not steps', () {
+      final steps = CookModeSteps.splitSteps([
+        '## Prep the meat',
+        'Chop the meat into cubes.',
+        '## Cook it',
+        'Sear the meat until browned.',
+      ]);
+
+      expect(steps.map((s) => s.text), [
+        'Chop the meat into cubes.',
+        'Sear the meat until browned.',
+      ]);
+      expect(steps.map((s) => s.section), ['Prep the meat', 'Cook it']);
+    });
+
+    test('heading text is not glued onto the previous step', () {
+      final steps = CookModeSteps.splitSteps([
+        'Marinate the chicken for 20 minutes.',
+        '--- Grill it ---',
+        'Preheat the grill.',
+      ]);
+
+      expect(steps.map((s) => s.text), [
+        'Marinate the chicken for 20 minutes.',
+        'Preheat the grill.',
+      ]);
+      expect(steps.last.section, 'Grill it');
+    });
+
+    test('a fragment after a heading starts a new step', () {
+      final steps = CookModeSteps.splitSteps([
+        'Marinate the chicken for 20 minutes.',
+        '## Grill it',
+        'Grill it hot and fast',
+      ]);
+
+      expect(steps, hasLength(2));
+      expect(steps.last.text, 'Grill it hot and fast');
+      expect(steps.last.section, 'Grill it');
+    });
+
+    test('bare separators are skipped, not narrated', () {
+      final steps = CookModeSteps.splitSteps([
+        'Stir the sauce.',
+        '---',
+        'Serve warm.',
+      ]);
+
+      expect(steps.map((s) => s.text), ['Stir the sauce.', 'Serve warm.']);
+    });
   });
 
   group('scaleStepText', () {
