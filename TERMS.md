@@ -3,7 +3,7 @@
 **Effective date:** December 17, 2026
 **Last updated:** December 17, 2026
 
-These Terms of Service ("Terms") govern your use of Plated, an Android kitchen app for recipes, meal planning, pantry tracking, and shared grocery lists, together with any related online services (the "Service"). Plated is maintained by ngbcoder and contributors ("we", "us"). By installing or using Plated you agree to these Terms. If you do not agree, do not use it.
+These Terms of Service ("Terms") govern your use of Plated, an Android kitchen app for recipes, meal planning, pantry tracking, and shared grocery lists, together with any related online services (the "Service"). Plated is maintained by Nolan Bragan (@ngbcoder) and contributors ("we", "us"). By installing or using Plated you agree to these Terms. If you do not agree, do not use it.
 
 Our [Privacy Policy](PRIVACY.md) explains how information is handled and is part of these Terms.
 
