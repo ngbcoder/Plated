@@ -48,8 +48,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/branding/plated-wordmark.png
-    - assets/branding/plated-wordmark-dark.png
+    - assets/branding/castiron-wordmark.png
+    - assets/branding/castiron-wordmark-dark.png
   fonts:
     - family: Fraunces
       fonts:

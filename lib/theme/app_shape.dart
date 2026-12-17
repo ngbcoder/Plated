@@ -2,7 +2,7 @@ import 'package:flutter/painting.dart';
 
 /// Expressive shape tokens: generous radii and the 56dp floating pill
 /// toolbar from design.md.
-abstract final class PlatedShapes {
+abstract final class CastironShapes {
   /// Primary cards (recipe hero items, active step boxes): 24dp.
   static const double cardRadius = 24;
 

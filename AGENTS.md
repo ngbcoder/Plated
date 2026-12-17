@@ -1,4 +1,4 @@
-# Agent instructions — plated
+# Agent instructions — castiron
 
 ## Structure
 

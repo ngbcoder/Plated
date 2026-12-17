@@ -8,49 +8,49 @@ import 'package:castiron/theme/app_typography.dart';
 import 'package:castiron/theme/palette.dart';
 
 void main() {
-  group('PlatedColors', () {
+  group('CastironColors', () {
     test('matches the design.md culinary palette', () {
-      expect(PlatedColors.tomato, const Color(0xFFC84B31));
-      expect(PlatedColors.sage, const Color(0xFF4E6E58));
-      expect(PlatedColors.saffron, const Color(0xFFD99B26));
-      expect(PlatedColors.cream, const Color(0xFFFAF7F2));
-      expect(PlatedColors.charcoal, const Color(0xFF18181A));
-      expect(PlatedColors.parchment, const Color(0xFFE5E2DC));
+      expect(CastironColors.tomato, const Color(0xFFC84B31));
+      expect(CastironColors.sage, const Color(0xFF4E6E58));
+      expect(CastironColors.saffron, const Color(0xFFD99B26));
+      expect(CastironColors.cream, const Color(0xFFFAF7F2));
+      expect(CastironColors.charcoal, const Color(0xFF18181A));
+      expect(CastironColors.parchment, const Color(0xFFE5E2DC));
     });
   });
 
-  group('PlatedColorSchemes', () {
+  group('CastironColorSchemes', () {
     test('light scheme uses culinary roles on cream', () {
-      final scheme = PlatedColorSchemes.culinaryLight();
+      final scheme = CastironColorSchemes.culinaryLight();
       expect(scheme.brightness, Brightness.light);
-      expect(scheme.primary, PlatedColors.tomato);
-      expect(scheme.secondary, PlatedColors.sage);
-      expect(scheme.tertiary, PlatedColors.saffron);
-      expect(scheme.surface, PlatedColors.cream);
-      expect(scheme.outline, PlatedColors.parchment);
+      expect(scheme.primary, CastironColors.tomato);
+      expect(scheme.secondary, CastironColors.sage);
+      expect(scheme.tertiary, CastironColors.saffron);
+      expect(scheme.surface, CastironColors.cream);
+      expect(scheme.outline, CastironColors.parchment);
     });
 
     test('dark scheme uses charcoal surface', () {
-      final scheme = PlatedColorSchemes.culinaryDark();
+      final scheme = CastironColorSchemes.culinaryDark();
       expect(scheme.brightness, Brightness.dark);
-      expect(scheme.surface, PlatedColors.charcoal);
-      expect(scheme.primary, PlatedColors.tomato);
+      expect(scheme.surface, CastironColors.charcoal);
+      expect(scheme.primary, CastironColors.tomato);
     });
   });
 
   group('AppThemes', () {
     test('culinary themes use the seed palette roles', () {
       final themes = AppThemes.culinary();
-      expect(themes.light.colorScheme.primary, PlatedColors.tomato);
-      expect(themes.light.colorScheme.surface, PlatedColors.cream);
-      expect(themes.dark.colorScheme.surface, PlatedColors.charcoal);
+      expect(themes.light.colorScheme.primary, CastironColors.tomato);
+      expect(themes.light.colorScheme.surface, CastironColors.cream);
+      expect(themes.dark.colorScheme.surface, CastironColors.charcoal);
       expect(themes.light.useMaterial3, isTrue);
     });
   });
 
-  group('PlatedTypography', () {
+  group('CastironTypography', () {
     test('display uses Fraunces, body uses Plus Jakarta Sans', () {
-      final textTheme = PlatedTypography.textTheme(const Color(0xFF000000));
+      final textTheme = CastironTypography.textTheme(const Color(0xFF000000));
       expect(textTheme.displayLarge?.fontFamily, 'Fraunces');
       expect(textTheme.headlineSmall?.fontFamily, 'Fraunces');
       expect(textTheme.bodyMedium?.fontFamily, 'PlusJakartaSans');
@@ -59,38 +59,38 @@ void main() {
 
     test('numeric tokens have design sizes and tabular figures', () {
       const color = Color(0xFF000000);
-      final timer = PlatedTypography.timerCountdown(color);
+      final timer = CastironTypography.timerCountdown(color);
       expect(timer.fontSize, 48);
       expect(timer.fontFeatures, contains(FontFeature.tabularFigures()));
 
-      expect(PlatedTypography.scaleRatio(color).fontSize, 20);
-      expect(PlatedTypography.stepIndicator(color).fontSize, 18);
+      expect(CastironTypography.scaleRatio(color).fontSize, 20);
+      expect(CastironTypography.stepIndicator(color).fontSize, 18);
     });
   });
 
-  group('PlatedShapes', () {
+  group('CastironShapes', () {
     test('tokens match design radii', () {
-      expect(PlatedShapes.cardRadius, 24);
-      expect(PlatedShapes.heroRadius, 28);
-      expect(PlatedShapes.sheetTopRadius, 32);
-      expect(PlatedShapes.toolbarHeight, 56);
+      expect(CastironShapes.cardRadius, 24);
+      expect(CastironShapes.heroRadius, 28);
+      expect(CastironShapes.sheetTopRadius, 32);
+      expect(CastironShapes.toolbarHeight, 56);
       expect(
-        PlatedShapes.sheetTopBorderRadius.topLeft,
+        CastironShapes.sheetTopBorderRadius.topLeft,
         const Radius.circular(32),
       );
-      expect(PlatedShapes.sheetTopBorderRadius.bottomLeft, Radius.zero);
+      expect(CastironShapes.sheetTopBorderRadius.bottomLeft, Radius.zero);
     });
   });
 
-  group('PlatedMotion', () {
+  group('CastironMotion', () {
     test('spring matches design physics', () {
-      expect(PlatedMotion.spring.mass, 1.0);
-      expect(PlatedMotion.spring.stiffness, 180.0);
-      expect(PlatedMotion.spring.damping, 22.0);
+      expect(CastironMotion.spring.mass, 1.0);
+      expect(CastironMotion.spring.stiffness, 180.0);
+      expect(CastironMotion.spring.damping, 22.0);
     });
 
     test('createSpring starts at the requested offset', () {
-      final simulation = PlatedMotion.createSpring(start: 0, end: 100);
+      final simulation = CastironMotion.createSpring(start: 0, end: 100);
       expect(simulation.x(0), closeTo(0, 0.001));
     });
   });

@@ -19,7 +19,7 @@ final currentHouseholdIdProvider =
     });
 
 class CurrentHouseholdIdNotifier extends Notifier<String> {
-  static const String _key = 'plated_current_household_id';
+  static const String _key = 'castiron_current_household_id';
   static const String defaultHouseholdId = 'default-household';
 
   @override

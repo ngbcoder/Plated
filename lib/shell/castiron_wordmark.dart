@@ -1,14 +1,12 @@
-// ignore_for_file: deprecated_member_use
-import 'package:flutter/material.dart';
-
-/// The Plated wordmark ("plated." with its tomato dot), rasterised from
-/// the supplied `logos/plated-wordmark.svg` at 3x (1176×390).
+/// The Castiron wordmark, rasterised from the supplied logo at 3x.
 ///
 /// A cream-on-transparent variant is used on dark themes so the mark
 /// stays legible: charcoal letters become cream and the dot becomes
-/// saffron, matching `logos/plated-lockup-dark.svg`.
-class PlatedWordmark extends StatelessWidget {
-  const PlatedWordmark({super.key, this.height = 26});
+/// saffron.
+import 'package:flutter/material.dart';
+
+class CastironWordmark extends StatelessWidget {
+  const CastironWordmark({super.key, this.height = 26});
 
   /// Display height in logical pixels; width follows the 392:130
   /// aspect ratio of the artwork.

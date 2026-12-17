@@ -1,18 +1,18 @@
-# **Plated — Product & Technical Design Document**
+# **Castiron — Product & Technical Design Document**
 
 Offline-First Architectural Blueprint and Google Material 3 Expressive System Specification
 
 # **1\. Executive Summary & Vision**
 
-Plated is an Android-first kitchen utility consolidating recipe management, intelligent meal planning, multi-location pantry tracking, and synchronized family grocery lists. Architecturally inspired by the offline resilience of Paprika Recipe Manager 4, Plated addresses the degradation of modern culinary software caused by predatory subscriptions, intrusive display advertisements, aggressive user tracking, and network fragility during kitchen preparation.
+Castiron is an Android-first kitchen utility consolidating recipe management, intelligent meal planning, multi-location pantry tracking, and synchronized family grocery lists. Architecturally inspired by the offline resilience of Paprika Recipe Manager 4, Castiron addresses the degradation of modern culinary software caused by predatory subscriptions, intrusive display advertisements, aggressive user tracking, and network fragility during kitchen preparation.
 
 The product operates under an offline-first architectural model. High-frequency interactions—such as checking off ingredients with coated hands, viewing active cooking stages, and modifying shopping lists inside cellular-shielded grocery stores—execute instantaneously against an embedded SQLite database managed by Drift. Network synchronization operates asynchronously via an edge-deployed, multi-tenant Vercel serverless layer backed by Upstash Redis. This topology achieves two operational objectives: it supports fully functional zero-cost private family deployments via free-tier cloud primitives while providing atomic isolation, strict rate-limiting, and state partition boundaries capable of scaling to hundreds of thousands of concurrent households.
 
-Plated implements Google Material 3 Expressive (M3 Expressive). Moving past sterile utilitarian interfaces, the software leverages non-linear physics-based spring animations, bold variable typographic scales, adaptive shape morphing, and wallpaper-derived dynamic theming. Kitchen environments present distinct physical constraints: screen viewing distances exceeding three feet, residual moisture on fingertips, variable counter lighting, and rapid task switching. Plated solves these ergonomic challenges through high-contrast visual hierarchies, contextual dynamic controls, and hands-free interaction patterns.
+Castiron implements Google Material 3 Expressive (M3 Expressive). Moving past sterile utilitarian interfaces, the software leverages non-linear physics-based spring animations, bold variable typographic scales, adaptive shape morphing, and wallpaper-derived dynamic theming. Kitchen environments present distinct physical constraints: screen viewing distances exceeding three feet, residual moisture on fingertips, variable counter lighting, and rapid task switching. Castiron solves these ergonomic challenges through high-contrast visual hierarchies, contextual dynamic controls, and hands-free interaction patterns.
 
 # **2\. Target Platform & Tech Stack**
 
-Plated targets modern Android devices using Flutter, ensuring native hardware access, deterministic compilation, and reactive state presentation.
+Castiron targets modern Android devices using Flutter, ensuring native hardware access, deterministic compilation, and reactive state presentation.
 
 | Architecture Layer | Core Technology | Primary Functional Responsibility |
 | :---- | :---- | :---- |
@@ -37,11 +37,11 @@ Plated targets modern Android devices using Flutter, ensuring native hardware ac
 
 ## **Design Philosophy**
 
-Plated adopts the Material 3 Expressive specification, which balances utilitarian clarity with expressive, humanized aesthetics. Kitchen ergonomics dictate high glanceability at distances of 36–48 inches, immediate spatial affordance for non-sterile touch input, and motion cues indicating state updates without audio dependency.
+Castiron adopts the Material 3 Expressive specification, which balances utilitarian clarity with expressive, humanized aesthetics. Kitchen ergonomics dictate high glanceability at distances of 36–48 inches, immediate spatial affordance for non-sterile touch input, and motion cues indicating state updates without audio dependency.
 
 ## **Color System & Dynamic Theming**
 
-Plated extracts native Android 12+ system wallpaper palettes through dynamic theming pipelines. When system theming is disabled or running on legacy targets, the UI switches to an intentional culinary seed palette designed for warm legibility.
+Castiron extracts native Android 12+ system wallpaper palettes through dynamic theming pipelines. When system theming is disabled or running on legacy targets, the UI switches to an intentional culinary seed palette designed for warm legibility.
 
 | Palette Role | Token Name | Hex Code | Semantic UI Context & Ergonomic Mapping |
 | :---- | :---- | :---- | :---- |
@@ -67,7 +67,7 @@ The typographical architecture uses a dual-font structure combining editorial cu
 
 ## **Spring Motion & Tactile Feedback**
 
-Plated eliminates mechanical linear transitions in favor of physics-based spring models:
+Castiron eliminates mechanical linear transitions in favor of physics-based spring models:
 
 * **Spring Curves:** Configured via mass-spring-damper equations (\$Mass \= 1.0\$, \$Stiffness \= 180.0\$, \$Damping \= 22.0\$) applied to touch dismissals, list item reordering, and Cook Mode step transitions.  
 * **Tactile Haptic Orchestration:** Complemented by localized Android haptic effects (`HapticFeedbackType.mediumImpact` on checkbox toggles; `HapticFeedbackType.heavyImpact` on countdown completions; subtle tick responses on drag-and-drop meal grid reordering).
@@ -84,7 +84,7 @@ Plated eliminates mechanical linear transitions in favor of physics-based spring
 
 ## **Recipe Box & Organization**
 
-Plated provides fully local, zero-latency recipe cataloging:
+Castiron provides fully local, zero-latency recipe cataloging:
 
 * **Categorization Architecture:** Unlimited local storage of recipes partitioned across customizable Cookbooks, hierarchical Categories (e.g., *Weeknight* \> *Quick Prep*), and orthogonal freeform tags (e.g., *Low-FODMAP*, *Induction-Friendly*).  
 * **Multi-Rule Advanced Search:** Drift-powered queries supporting intersectional filtering: search by multiple target ingredients (e.g., `garlic AND lime`), maximum total preparation time, minimum user rating, cookbook affiliation, or matching currently available pantry stock.  
@@ -149,7 +149,7 @@ Plated provides fully local, zero-latency recipe cataloging:
 
 # **5\. Multi-Tenant Data Architecture & Sync Engine**
 
-Plated ensures data ownership by keeping a local Drift SQLite database on the client device while synchronizing with an Upstash Redis datastore in the cloud.
+Castiron ensures data ownership by keeping a local Drift SQLite database on the client device while synchronizing with an Upstash Redis datastore in the cloud.
 
 ```
 +-----------------------------------------------------------------+
@@ -302,7 +302,7 @@ Data isolation is guaranteed across households by prefixing all Redis keys with 
 
 ## **Delta Synchronization Protocol (`POST /api/sync`)**
 
-Plated syncs local Drift state changes with Upstash Redis through a delta sync routine.
+Castiron syncs local Drift state changes with Upstash Redis through a delta sync routine.
 
 ### **Synchronization Request Sequence**
 
@@ -377,7 +377,7 @@ Plated syncs local Drift state changes with Upstash Redis through a delta sync r
 
 ## **Household Invite & Family Sharing Flow**
 
-* **Invite Generation (`POST /api/household/invite`):** An authorized member requests an invite code. The server generates a cryptographically secure 6-character alphanumeric token, hashes it, and writes `invite:{token} -> householdId` with a 48-hour TTL. An Android App Link is returned (`https://platedapp.vercel.app/join?code=XXXXXX`).  
+* **Invite Generation (`POST /api/household/invite`):** An authorized member requests an invite code. The server generates a cryptographically secure 6-character alphanumeric token, hashes it, and writes `invite:{token} -> householdId` with a 48-hour TTL. An Android App Link is returned (`https://castironapp.vercel.app/join?code=XXXXXX`).  
 * **Invite Redemption (`POST /api/household/join`):** The joining member authenticates on their device and inputs the code or opens the App Link. The server resolves the token, appends the user's `userId` to `household:{householdId}:members`, and responds with the new `householdId`. The client initializes an immediate full synchronization pass (`lastSyncAt: 0`) to clone all household assets into local storage.
 
 # **6\. Phased Implementation Roadmap & Public Launch Readiness**

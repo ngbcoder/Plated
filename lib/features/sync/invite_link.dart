@@ -30,9 +30,9 @@ String? extractFirstUrl(String text) {
   return url.isEmpty ? null : url;
 }
 
-/// Whether [uri] is the OAuth browser-flow callback (`plated://auth/…`)
+/// Whether [uri] is the OAuth browser-flow callback (`castiron://auth/…`)
 /// that Neon Auth redirects to after Discord/Google sign-in.
-bool isOAuthCallback(Uri uri) => uri.scheme == 'plated' && uri.host == 'auth';
+bool isOAuthCallback(Uri uri) => uri.scheme == 'castiron' && uri.host == 'auth';
 
 /// Extracts the session cookie Better Auth appends to the OAuth callback
 /// redirect (`?cookie=…`), or null if absent.
@@ -44,7 +44,7 @@ String? extractOAuthSessionCookie(Uri uri) {
 }
 
 /// Extracts a validated invite code from an invite-link [uri], or returns
-/// null if the URI is not a Plated join link or carries no valid code.
+/// null if the URI is not a Castiron join link or carries no valid code.
 String? extractInviteCode(Uri uri) {
   final isHttpsJoin =
       uri.scheme == 'https' &&

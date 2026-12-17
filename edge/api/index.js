@@ -5,7 +5,7 @@ module.exports = function handler(req, res) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Plated — Sync Status & Edge API</title>
+  <title>Castiron — Sync Status & Edge API</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,9 +39,9 @@ module.exports = function handler(req, res) {
 <body>
   <div class="card">
     <div class="header">
-      <div class="logo">P</div>
+      <div class="logo">C</div>
       <div>
-        <h1>Plated Edge Sync</h1>
+        <h1>Castiron Edge Sync</h1>
         <div class="subtitle">Serverless Family Recipe Backend</div>
       </div>
     </div>

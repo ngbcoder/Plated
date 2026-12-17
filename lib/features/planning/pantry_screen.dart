@@ -50,7 +50,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
     );
     if (code == null || !mounted) return;
     setState(() => _barcodeController.text = code);
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     await _lookupBarcode();
   }
 
@@ -136,7 +136,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
         _expiry = null;
         _offProduct = null;
       });
-      PlatedHaptics.checkboxToggle();
+      CastironHaptics.checkboxToggle();
       messenger.showSnackBar(
         SnackBar(content: Text('Added $name to the pantry.')),
       );

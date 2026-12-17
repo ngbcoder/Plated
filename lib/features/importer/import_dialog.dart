@@ -124,7 +124,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
         }
       }
 
-      PlatedHaptics.checkboxToggle();
+      CastironHaptics.checkboxToggle();
 
       if (mounted) {
         Navigator.of(context).pop();
@@ -182,7 +182,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
         paprikaRecipes: [paprikaRecipe],
       );
 
-      PlatedHaptics.checkboxToggle();
+      CastironHaptics.checkboxToggle();
 
       if (mounted) {
         Navigator.of(context).pop();
@@ -323,7 +323,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
         paprikaRecipes: [recipe],
       );
 
-      PlatedHaptics.checkboxToggle();
+      CastironHaptics.checkboxToggle();
 
       if (mounted) {
         Navigator.of(context).pop(); // Close sheet
@@ -370,7 +370,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
       paprikaRecipes: parsed,
     );
 
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
 
     if (mounted) {
       Navigator.of(context).pop(); // Close sheet

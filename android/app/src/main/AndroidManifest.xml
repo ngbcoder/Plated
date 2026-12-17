@@ -50,7 +50,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="plated" android:host="join"/>
+                <data android:scheme="castiron" android:host="join"/>
             </intent-filter>
             <!-- Share target: receive recipe links/text and photos from
                  other apps' share sheets (web clipper / OCR import). -->
@@ -72,7 +72,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="plated" android:host="auth"/>
+                <data android:scheme="castiron" android:host="auth"/>
             </intent-filter>
         </activity>
         <!-- Cook timer delivery: exact alarm fires TimerAlarmReceiver,
@@ -83,7 +83,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Plated cooking timers that must fire on time while the screen is off"/>
+                android:value="Castiron cooking timers that must fire on time while the screen is off"/>
         </service>
         <receiver
             android:name=".TimerAlarmReceiver"

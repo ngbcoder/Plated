@@ -174,7 +174,7 @@ void main() {
     });
 
     test('URL photo is downloaded and saved locally', () async {
-      final tmp = Directory.systemTemp.createTempSync('plated_photo_test');
+      final tmp = Directory.systemTemp.createTempSync('castiron_photo_test');
       addTearDown(() {
         if (tmp.existsSync()) tmp.deleteSync(recursive: true);
       });
@@ -206,7 +206,7 @@ void main() {
     });
 
     test('non-image download leaves recipe photoless but imported', () async {
-      final tmp = Directory.systemTemp.createTempSync('plated_photo_test');
+      final tmp = Directory.systemTemp.createTempSync('castiron_photo_test');
       addTearDown(() {
         if (tmp.existsSync()) tmp.deleteSync(recursive: true);
       });
@@ -228,7 +228,7 @@ void main() {
     test(
       'failed download (null) leaves recipe photoless but imported',
       () async {
-        final tmp = Directory.systemTemp.createTempSync('plated_photo_test');
+        final tmp = Directory.systemTemp.createTempSync('castiron_photo_test');
         addTearDown(() {
           if (tmp.existsSync()) tmp.deleteSync(recursive: true);
         });
@@ -249,7 +249,7 @@ void main() {
     );
 
     test('base64 Paprika photo still saves without downloading', () async {
-      final tmp = Directory.systemTemp.createTempSync('plated_photo_test');
+      final tmp = Directory.systemTemp.createTempSync('castiron_photo_test');
       addTearDown(() {
         if (tmp.existsSync()) tmp.deleteSync(recursive: true);
       });

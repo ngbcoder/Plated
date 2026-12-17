@@ -3,7 +3,7 @@ import Header from '@/components/Header';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Plated — Family Recipe Box',
+  title: 'Castiron — Family Recipe Box',
   description: 'Offline-first family recipe box & smart meal planner',
 };
 
@@ -22,7 +22,7 @@ export default function RootLayout({
         </main>
 
         <footer className="border-t border-[#E8E2D9] py-8 text-center text-xs text-[#78716C]">
-          Plated Recipe Box &bull; Offline-First Family Sync
+          Castiron Recipe Box &bull; Offline-First Family Sync
         </footer>
       </body>
     </html>

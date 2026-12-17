@@ -41,7 +41,7 @@ class _DuplicateReviewScreenState extends ConsumerState<DuplicateReviewScreen> {
   void _dismissPair(DuplicatePair pair) {
     setState(() => _dismissed.add(pair.key));
     widget.onDismissedChanged(Set.of(_dismissed));
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
   }
 
   Future<void> _merge(DuplicatePair pair, {required bool keepFirst}) async {
@@ -49,7 +49,7 @@ class _DuplicateReviewScreenState extends ConsumerState<DuplicateReviewScreen> {
     final keeper = keepFirst ? pair.first : pair.second;
     final duplicate = keepFirst ? pair.second : pair.first;
     setState(() => _merging = true);
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     final messenger = ScaffoldMessenger.of(context);
     try {
       await DuplicateMergeService(ref.read(databaseProvider))

@@ -385,7 +385,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
                   itemCount: _steps.length,
                   onPageChanged: (index) {
                     setState(() => _index = index);
-                    PlatedHaptics.checkboxToggle();
+                    CastironHaptics.checkboxToggle();
                     if (_autoSpeak) {
                       unawaited(_speakCurrentStep());
                     }
@@ -701,7 +701,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
             _checkedKeys.remove(key);
           }
         });
-        PlatedHaptics.checkboxToggle();
+        CastironHaptics.checkboxToggle();
       },
     );
   }

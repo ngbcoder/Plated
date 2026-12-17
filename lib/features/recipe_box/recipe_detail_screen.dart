@@ -53,7 +53,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         updatedAt: Value(now),
       ),
     );
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
   }
 
   Future<void> _shareRecipe(Recipe recipe) async {
@@ -306,7 +306,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                             TextButton.icon(
                               onPressed: () {
                                 setState(() => _currentServings = baseServings);
-                                PlatedHaptics.checkboxToggle();
+                                CastironHaptics.checkboxToggle();
                               },
                               icon: const Icon(Icons.refresh, size: 16),
                               label: const Text('Reset Scale'),
@@ -356,7 +356,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                       setState(
                                         () => _currentServings = servings - 1,
                                       );
-                                      PlatedHaptics.checkboxToggle();
+                                      CastironHaptics.checkboxToggle();
                                     }
                                   : null,
                               icon: const Icon(Icons.remove),
@@ -373,7 +373,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                             IconButton.filledTonal(
                               onPressed: () {
                                 setState(() => _currentServings = servings + 1);
-                                PlatedHaptics.checkboxToggle();
+                                CastironHaptics.checkboxToggle();
                               },
                               icon: const Icon(Icons.add),
                             ),
@@ -408,7 +408,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                   _checkedIngredients.remove(index);
                                 }
                               });
-                              PlatedHaptics.checkboxToggle();
+                              CastironHaptics.checkboxToggle();
                             },
                             title: Text(
                               scaledText,
@@ -476,7 +476,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                     _completedSteps.add(index);
                                   }
                                 });
-                                PlatedHaptics.checkboxToggle();
+                                CastironHaptics.checkboxToggle();
                               },
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
@@ -564,7 +564,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ),
             child: SizedBox(
               width: double.infinity,
-              height: PlatedShapes.toolbarHeight,
+              height: CastironShapes.toolbarHeight,
               child: FilledButton.icon(
                 onPressed: () => _openCookMode(recipe, servings),
                 icon: const Icon(Icons.play_arrow),

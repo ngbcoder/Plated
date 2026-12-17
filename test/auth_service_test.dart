@@ -188,7 +188,7 @@ void main() {
     final client = MockClient((request) async {
       final body = json.decode(request.body) as Map<String, dynamic>;
       expect(body['provider'], 'discord');
-      expect(body['callbackURL'], 'plated://auth/callback');
+      expect(body['callbackURL'], 'castiron://auth/callback');
       return http.Response(
         json.encode({'url': 'https://discord.com/oauth2/authorize?...'}),
         200,

@@ -1,11 +1,11 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:castiron/shell/plated_wordmark.dart';
+import 'package:castiron/shell/castiron_wordmark.dart';
 
 Widget _app(Brightness brightness) => MaterialApp(
   theme: ThemeData(brightness: brightness),
-  home: const Scaffold(body: PlatedWordmark(height: 26)),
+  home: const Scaffold(body: CastironWordmark(height: 26)),
 );
 
 void main() {
@@ -14,7 +14,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName, PlatedWordmark.lightAsset);
+    expect((image.image as AssetImage).assetName, CastironWordmark.lightAsset);
     expect(tester.getSize(find.byType(Image)).height, 26);
   });
 
@@ -23,6 +23,6 @@ void main() {
     await tester.pumpAndSettle();
 
     final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName, PlatedWordmark.darkAsset);
+    expect((image.image as AssetImage).assetName, CastironWordmark.darkAsset);
   });
 }

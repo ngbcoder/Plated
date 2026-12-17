@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 /// Physics-based spring motion and haptic orchestration from design.md.
 /// No linear mechanical transitions: touch dismissals, list reordering, and
 /// Cook Mode step changes run on this spring.
-abstract final class PlatedMotion {
+abstract final class CastironMotion {
   /// Mass-spring-damper configuration: mass 1.0, stiffness 180, damping 22.
   static const SpringDescription spring = SpringDescription(
     mass: 1.0,
@@ -31,7 +31,7 @@ abstract final class PlatedMotion {
 }
 
 /// Localized tactile feedback mapped to kitchen interactions.
-abstract final class PlatedHaptics {
+abstract final class CastironHaptics {
   /// Checkbox toggles, grocery check-offs.
   static Future<void> checkboxToggle() => HapticFeedback.mediumImpact();
 

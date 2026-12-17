@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// Fraunces variable serif for display/headline, Plus Jakarta Sans for
 /// body/label/numeric. Font weights are selected through the variable
 /// font `wght` axis so the single bundled variable TTFs cover 600-800.
-abstract final class PlatedTypography {
+abstract final class CastironTypography {
   static const String displayFamily = 'Fraunces';
   static const String bodyFamily = 'PlusJakartaSans';
 

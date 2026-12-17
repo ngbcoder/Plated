@@ -38,9 +38,9 @@ class App extends ConsumerWidget {
   }
 }
 
-/// Watches for household invite links (App Link / `plated://join`),
+/// Watches for household invite links (App Link / `castiron://join`),
 /// OAuth callbacks, and incoming shares (system share sheet targeting
-/// Plated): stores invite codes in [pendingInviteCodeProvider], copies
+/// Castiron): stores invite codes in [pendingInviteCodeProvider], copies
 /// them to the clipboard, completes browser sign-in, and offers shared
 /// recipe links to the import sheet.
 class InviteLinkGate extends ConsumerStatefulWidget {
@@ -157,8 +157,8 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
   Future<void> _loadOnboardingDone() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final done = prefs.getBool('plated_onboarding_complete') ?? false;
-      final savedUrl = prefs.getString('plated_vercel_sync_url');
+      final done = prefs.getBool('castiron_onboarding_complete') ?? false;
+      final savedUrl = prefs.getString('castiron_vercel_sync_url');
       if ((done || (savedUrl != null && savedUrl.isNotEmpty)) && mounted) {
         setState(() => _onboardingDone = true);
       }
@@ -173,11 +173,11 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final now = DateTime.now().millisecondsSinceEpoch;
-      final lastCheck = prefs.getInt('plated_last_update_check_ms') ?? 0;
+      final lastCheck = prefs.getInt('castiron_last_update_check_ms') ?? 0;
       if (now - lastCheck < const Duration(hours: 24).inMilliseconds) {
         return;
       }
-      await prefs.setInt('plated_last_update_check_ms', now);
+      await prefs.setInt('castiron_last_update_check_ms', now);
 
       final info = await PackageInfo.fromPlatform();
       final update = await ref
@@ -191,7 +191,7 @@ class _InviteLinkGateState extends ConsumerState<InviteLinkGate> {
         builder: (dialogContext) => AlertDialog(
           title: const Text('Update available'),
           content: Text(
-            'Plated ${update.versionLabel} is available.\n\n'
+            'Castiron ${update.versionLabel} is available.\n\n'
             'You have version ${info.version}.',
           ),
           actions: [

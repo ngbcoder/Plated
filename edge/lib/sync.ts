@@ -1,7 +1,7 @@
 /**
- * Client for the Plated sync API (`POST /api/sync`) — the plain
+ * Client for the Castiron sync API (`POST /api/sync`) — the plain
  * serverless functions in `edge/api/`, deployed on the same Vercel
- * project/domain as this Next.js app (`platedapp.vercel.app`), so
+ * project/domain as this Next.js app (`castironapp.vercel.app`), so
  * calls are same-origin. Verified with the short-lived (15 min) Neon
  * Auth JWT. Recipes are exchanged as sync mutations carrying the
  * mobile payload shape (`ingredientsJson`/`instructionsJson` strings,

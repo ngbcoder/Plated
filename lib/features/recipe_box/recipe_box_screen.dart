@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/database_provider.dart';
-import '../../shell/plated_wordmark.dart';
+import '../../shell/castiron_wordmark.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_shape.dart';
 import '../importer/import_dialog.dart';
@@ -31,7 +31,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
   AdvancedSearchCriteria _criteria = const AdvancedSearchCriteria();
   Set<String> _dismissedDuplicatePairs = {};
 
-  static const String _dismissedPairsKey = 'plated_dismissed_duplicate_pairs';
+  static const String _dismissedPairsKey = 'castiron_dismissed_duplicate_pairs';
 
   @override
   void initState() {
@@ -208,10 +208,10 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Brand row: Plated wordmark top-left, actions top-right.
+          // Brand row: Castiron wordmark top-left, actions top-right.
           Row(
             children: [
-              const PlatedWordmark(),
+              const CastironWordmark(),
               const Spacer(),
               Badge(
                 isLabelVisible: duplicateCount > 0,
@@ -303,7 +303,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
         deleteIcon: const Icon(Icons.close, size: 16),
         onDeleted: () {
           setState(() => _criteria = _criteria.copyWith(clearCookbook: true));
-          PlatedHaptics.checkboxToggle();
+          CastironHaptics.checkboxToggle();
         },
         backgroundColor: scheme.secondaryContainer,
         labelStyle: TextStyle(color: scheme.onSecondaryContainer),
@@ -335,7 +335,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
                   setState(
                     () => _criteria = _criteria.copyWith(chipFilter: filter),
                   );
-                  PlatedHaptics.checkboxToggle();
+                  CastironHaptics.checkboxToggle();
                 },
               ),
               const SizedBox(width: 8),
@@ -398,7 +398,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
                   );
                 }
               });
-              PlatedHaptics.checkboxToggle();
+              CastironHaptics.checkboxToggle();
             },
             borderRadius: BorderRadius.circular(20),
             child: Container(
@@ -492,7 +492,7 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
     return Material(
       color: scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: PlatedShapes.cardBorderRadius,
+        borderRadius: CastironShapes.cardBorderRadius,
         side: BorderSide(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
@@ -658,12 +658,12 @@ class _RecipeBoxScreenState extends ConsumerState<RecipeBoxScreen> {
     final theme = Theme.of(context);
     return Material(
       color: scheme.primary,
-      borderRadius: PlatedShapes.toolbarBorderRadius,
+      borderRadius: CastironShapes.toolbarBorderRadius,
       elevation: 6,
       shadowColor: scheme.primary.withValues(alpha: 0.35),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
-        height: PlatedShapes.toolbarHeight,
+        height: CastironShapes.toolbarHeight,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

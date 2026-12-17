@@ -29,7 +29,7 @@ void main() {
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
-    tempDir = await Directory.systemTemp.createTemp('plated_edit_test');
+    tempDir = await Directory.systemTemp.createTemp('castiron_edit_test');
     service = RecipeEditService(
       db,
       photosDirectoryProvider: () async => tempDir,

@@ -43,7 +43,7 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
       return;
     }
     _addController.clear();
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
   }
 
   String _qtyText(GroceryItem item) =>

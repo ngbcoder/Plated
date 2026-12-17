@@ -8,8 +8,8 @@ void main() {
       expect(extractInviteCode(uri), 'T7E2ET');
     });
 
-    test('accepts the plated://join fallback deep link', () {
-      final uri = Uri.parse('plated://join?code=AB12CD');
+    test('accepts the castiron://join fallback deep link', () {
+      final uri = Uri.parse('castiron://join?code=AB12CD');
       expect(extractInviteCode(uri), 'AB12CD');
     });
 
@@ -25,14 +25,14 @@ void main() {
         isNull,
       );
       expect(
-        extractInviteCode(Uri.parse('plated://recipes?code=AB12CD')),
+        extractInviteCode(Uri.parse('castiron://recipes?code=AB12CD')),
         isNull,
       );
     });
 
-    test('extracts the OAuth session cookie from plated://auth', () {
+    test('extracts the OAuth session cookie from castiron://auth', () {
       final uri = Uri(
-        scheme: 'plated',
+        scheme: 'castiron',
         host: 'auth',
         path: '/callback',
         queryParameters: {
@@ -45,11 +45,11 @@ void main() {
         '__Secure-neon-auth.session_token=abc; HttpOnly',
       );
       expect(
-        extractOAuthSessionCookie(Uri.parse('plated://auth/callback')),
+        extractOAuthSessionCookie(Uri.parse('castiron://auth/callback')),
         isNull,
       );
       expect(
-        extractOAuthSessionCookie(Uri.parse('plated://join?code=AB12CD')),
+        extractOAuthSessionCookie(Uri.parse('castiron://join?code=AB12CD')),
         isNull,
       );
     });

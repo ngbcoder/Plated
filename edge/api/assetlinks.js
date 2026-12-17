@@ -1,5 +1,5 @@
 // Serves /.well-known/assetlinks.json (via the rewrite in vercel.json) so
-// Android can verify the Plated App Link https://platedapp.vercel.app/join.
+// Android can verify the Castiron App Link https://castironapp.vercel.app/join.
 // Fingerprint below is the locally built APKs' cert (debug-signed fallback,
 // see android/app/build.gradle.kts). ADD the release keystore fingerprint
 // here before publishing CI-signed release APKs, or verified links will

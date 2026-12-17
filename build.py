@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Plated Build & Verification Script
+Castiron Build & Verification Script
 
 Fast, cross-platform Python script (Linux & Windows) for formatting,
-analyzing, running tests, and generating release binaries for Plated with build caching.
+analyzing, running tests, and generating release binaries for Castiron with build caching.
 
 Usage:
     python build.py [--codegen] [--clean] [--skip-tests] [--force-pub] [--apk] [--appbundle]
@@ -68,7 +68,7 @@ def get_file_hash(filepath):
     return hasher.hexdigest()
 
 def main():
-    parser = argparse.ArgumentParser(description="Plated cross-platform build script with caching")
+    parser = argparse.ArgumentParser(description="Castiron cross-platform build script with caching")
     parser.add_argument("--codegen", action="store_true", help="Run 'build_runner' code generation")
     parser.add_argument("--clean", action="store_true", help="Run 'flutter clean' before building")
     parser.add_argument("--skip-tests", action="store_true", help="Skip running flutter test")

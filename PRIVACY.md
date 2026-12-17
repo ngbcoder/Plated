@@ -1,21 +1,21 @@
-# Plated Privacy Policy
+# Castiron Privacy Policy
 
 **Effective date:** December 17, 2026
 **Last updated:** December 17, 2026
 
-Plated ("Plated", "the app", "we", "us") is an offline-first Android kitchen app for recipes, meal planning, pantry tracking, and shared grocery lists. It is free, open-source software maintained by Nolan Bragan (@ngbcoder) and contributors ([github.com/ngbcoder/Plated](https://github.com/ngbcoder/Plated)).
+Castiron ("Castiron", "the app", "we", "us") is an offline-first Android kitchen app for recipes, meal planning, pantry tracking, and shared grocery lists. It is free, open-source software maintained by Nolan Bragan (@ngbcoder) and contributors ([github.com/ngbcoder/Castiron](https://github.com/ngbcoder/Castiron)).
 
-This policy explains what information Plated handles, where it goes, and the choices you have. The short version:
+This policy explains what information Castiron handles, where it goes, and the choices you have. The short version:
 
 - **Your data lives on your device first.** Recipes, pantry items, grocery lists, and meal plans are stored in a local database on your phone.
-- **No ads, no analytics, no tracking.** Plated does not include advertising SDKs, behavioral analytics, or cross-app tracking, and we do not sell your data.
+- **No ads, no analytics, no tracking.** Castiron does not include advertising SDKs, behavioral analytics, or cross-app tracking, and we do not sell your data.
 - **The cloud is optional.** Data leaves your device only when you turn on a feature that needs a server (family sync, AI recipe import, barcode lookup, nutrition lookup, or calendar feeds).
 
 ---
 
 ## 1. Information stored on your device
 
-If you only use Plated locally, everything below stays on your device and is never sent to us:
+If you only use Castiron locally, everything below stays on your device and is never sent to us:
 
 - Recipes you create or import (titles, ingredients, instructions, notes, ratings, source URLs, photos)
 - Cookbooks, categories, and tags
@@ -28,7 +28,7 @@ You can delete this data at any time by deleting items in the app, clearing the 
 
 ## 2. Features that use online services
 
-The features below are optional. When you use one, the specific data described is sent to the service named. Features are rolled out over time; this section describes how Plated is designed to work once each is available.
+The features below are optional. When you use one, the specific data described is sent to the service named. Features are rolled out over time; this section describes how Castiron is designed to work once each is available.
 
 ### 2.1 Account and family sync
 
@@ -44,9 +44,9 @@ Sync is optional. If you never create or join a household, none of this data is 
 
 ### 2.2 AI recipe import
 
-When you share a social post, caption, video transcript, clipboard text, or scanned text into Plated to import a recipe, the text may be sent to our server and then to **Google's Gemini** API to extract a structured recipe.
+When you share a social post, caption, video transcript, clipboard text, or scanned text into Castiron to import a recipe, the text may be sent to our server and then to **Google's Gemini** API to extract a structured recipe.
 
-- Only the content you choose to import is sent. Plated does not scan your device for content to send.
+- Only the content you choose to import is sent. Castiron does not scan your device for content to send.
 - Do not import text containing sensitive personal information.
 - Google processes this content under its own terms and privacy policy.
 
@@ -60,7 +60,7 @@ If you request a nutritional breakdown, ingredient names from the recipe may be 
 
 ### 2.5 Calendar feed
 
-If you enable the calendar feed, Plated generates an `.ics` link for your household's meal plan so you can subscribe from Google Calendar, Apple Calendar, or Outlook. **Anyone who has the link can read the meal plan it contains**, and the calendar app you subscribe with will process the feed under its own policy. Treat the link like a password and regenerate or disable it if it is shared by mistake.
+If you enable the calendar feed, Castiron generates an `.ics` link for your household's meal plan so you can subscribe from Google Calendar, Apple Calendar, or Outlook. **Anyone who has the link can read the meal plan it contains**, and the calendar app you subscribe with will process the feed under its own policy. Treat the link like a password and regenerate or disable it if it is shared by mistake.
 
 ### 2.6 Web clipper
 
@@ -68,26 +68,26 @@ The in-app web clipper loads the recipe page you ask it to open and reads the re
 
 ### 2.7 Updates
 
-If you install Plated through Obtainium or download it from GitHub Releases, GitHub (and Obtainium, if used) will process request data such as your IP address under their own policies. Plated itself does not phone home to check for updates.
+If you install Castiron through Obtainium or download it from GitHub Releases, GitHub (and Obtainium, if used) will process request data such as your IP address under their own policies. Castiron itself does not phone home to check for updates.
 
 ## 3. Information processed on your device
 
 Some features use device capabilities. This processing happens on your device and the data is not sent to us:
 
-| Capability | Why Plated uses it |
+| Capability | Why Castiron uses it |
 |---|---|
 | **Camera** | Scanning barcodes and recipe text (on-device ML Kit OCR and barcode scanning) |
 | **Microphone / speech recognition** | Hands-free Cook Mode voice commands ("next step", "set timer") |
 | **Text-to-speech** | Reading recipe steps aloud |
 | **Notifications, exact alarms, foreground service** | Kitchen timers that fire on time |
 | **Wake lock** | Keeping the screen on during Cook Mode only |
-| **Share target** | Receiving links, text, and images you share into Plated |
+| **Share target** | Receiving links, text, and images you share into Castiron |
 
 You can deny or revoke these permissions in Android settings. Features that depend on a permission will not work without it. Note that Android's speech recognition service may process audio according to your device's speech provider settings.
 
 ## 4. What we do not collect
 
-Plated does not collect or sell:
+Castiron does not collect or sell:
 
 - Advertising identifiers or behavioral analytics
 - Your contacts, call history, SMS, or precise location
@@ -119,15 +119,15 @@ We share information only:
 
 ## 8. Security
 
-Data sent to Plated's servers is transmitted over HTTPS, and requests are authenticated with signed tokens and checked against household membership. No method of storage or transmission is perfectly secure, and Plated is early-stage software, so we cannot guarantee absolute security. Keep your device updated and protect your sign-in credentials and invite links.
+Data sent to Castiron's servers is transmitted over HTTPS, and requests are authenticated with signed tokens and checked against household membership. No method of storage or transmission is perfectly secure, and Castiron is early-stage software, so we cannot guarantee absolute security. Keep your device updated and protect your sign-in credentials and invite links.
 
 ## 9. Children's privacy
 
-Plated is not directed to children under 13 (or the minimum age required in your country), and we do not knowingly collect personal information from them. If you believe a child has provided personal information through the service, contact us and we will delete it.
+Castiron is not directed to children under 13 (or the minimum age required in your country), and we do not knowingly collect personal information from them. If you believe a child has provided personal information through the service, contact us and we will delete it.
 
 ## 10. Your rights and choices
 
-Depending on where you live (for example the EEA, UK, or California), you may have the right to access, correct, delete, or export your personal information, to object to or restrict certain processing, and to withdraw consent. Because most Plated data is on your device, you can exercise most of these directly in the app. For data held in the cloud, contact us (Section 12) and we will respond within a reasonable time and as required by applicable law.
+Depending on where you live (for example the EEA, UK, or California), you may have the right to access, correct, delete, or export your personal information, to object to or restrict certain processing, and to withdraw consent. Because most Castiron data is on your device, you can exercise most of these directly in the app. For data held in the cloud, contact us (Section 12) and we will respond within a reasonable time and as required by applicable law.
 
 You can also: turn off sync by leaving your household, avoid AI import and barcode lookup, deny device permissions, and disable calendar feeds.
 
@@ -135,7 +135,7 @@ You can also: turn off sync by leaving your household, avoid AI import and barco
 
 Our service providers may process data in the United States and other countries. By using online features, you understand your data may be transferred to and processed in those locations.
 
-We may update this policy as Plated evolves. We will update the "Last updated" date above, and for material changes we will provide notice in the app or repository. Continued use after an update means you accept the revised policy. The full history of this file is available in the repository's commit log.
+We may update this policy as Castiron evolves. We will update the "Last updated" date above, and for material changes we will provide notice in the app or repository. Continued use after an update means you accept the revised policy. The full history of this file is available in the repository's commit log.
 
 ## 12. Contact
 

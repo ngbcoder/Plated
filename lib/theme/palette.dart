@@ -2,7 +2,7 @@ import 'package:flutter/painting.dart';
 
 /// Culinary seed palette from design.md, used as the fallback when system
 /// dynamic color is unavailable.
-abstract final class PlatedColors {
+abstract final class CastironColors {
   /// High-priority primary CTAs ("Start Cook Mode", "Add to Grocery").
   static const Color tomato = Color(0xFFC84B31);
 

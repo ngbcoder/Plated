@@ -107,7 +107,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
       _pickedPhotoPath = copied;
       _removePhoto = false;
     });
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
   }
 
   Future<void> _save() async {
@@ -151,7 +151,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
             removePhoto: _removePhoto,
           );
       if (!mounted) return;
-      PlatedHaptics.checkboxToggle();
+      CastironHaptics.checkboxToggle();
       navigator.pop(true);
     } catch (e) {
       if (mounted) {

@@ -28,7 +28,7 @@ function cookieSecret(): string {
       );
     }
   }
-  return 'plated-web-local-dev-secret-not-for-production';
+  return 'castiron-web-local-dev-secret-not-for-production';
 }
 
 export const auth = createNeonAuth({

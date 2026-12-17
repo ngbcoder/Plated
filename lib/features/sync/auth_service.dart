@@ -36,10 +36,10 @@ class AuthService {
   static const String defaultBaseUrl =
       'https://ep-ancient-darkness-aqmgruiy.neonauth.c-8.us-east-1.aws.neon.tech/neondb/auth';
 
-  static const String _keyCookie = 'plated_auth_session_cookie';
-  static const String _keyUserId = 'plated_auth_user_id';
-  static const String _keyEmail = 'plated_auth_email';
-  static const String _keyName = 'plated_auth_name';
+  static const String _keyCookie = 'castiron_auth_session_cookie';
+  static const String _keyUserId = 'castiron_auth_user_id';
+  static const String _keyEmail = 'castiron_auth_email';
+  static const String _keyName = 'castiron_auth_name';
 
   /// Cookie names Better Auth / Neon Auth have used for the session cookie.
   static const List<String> _sessionCookieNames = [
@@ -128,7 +128,7 @@ class AuthService {
 
   /// Asks Neon Auth for the browser authorization URL for [provider]
   /// (used for Discord). The browser flow lands back in the app via the
-  /// `plated://auth/callback` deep link, which must be a trusted
+  /// `castiron://auth/callback` deep link, which must be a trusted
   /// callback in Neon Auth (see InviteLinkGate / completeOAuthWithCookie).
   Future<String> getSocialAuthorizationUrl(String provider) async {
     final response = await _client.post(
@@ -136,7 +136,7 @@ class AuthService {
       headers: _jsonHeaders(),
       body: json.encode({
         'provider': provider,
-        'callbackURL': 'plated://auth/callback',
+        'callbackURL': 'castiron://auth/callback',
       }),
     );
     final body = _decodeJson(response.body);

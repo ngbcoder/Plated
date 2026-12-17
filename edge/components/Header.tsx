@@ -21,10 +21,10 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-[#E8E2D9]">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center" aria-label="Plated home">
+        <Link href="/" className="flex items-center" aria-label="Castiron home">
           <Image
-            src="/branding/plated-wordmark.png"
-            alt="Plated"
+            src="/branding/castiron-wordmark.png"
+            alt="Castiron"
             width={1176}
             height={390}
             className="h-7 w-auto"

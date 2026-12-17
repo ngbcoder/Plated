@@ -46,7 +46,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
       _isTesting = true;
       _testResult = null;
     });
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
 
     try {
       final response = await http
@@ -104,7 +104,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
 
   Future<void> _markOnboardingComplete() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('plated_onboarding_complete', true);
+    await prefs.setBool('castiron_onboarding_complete', true);
   }
 
   Future<void> _saveAndContinue() async {
@@ -113,7 +113,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
       await ref.read(syncConfigProvider.notifier).setUrl(input);
     }
     await _markOnboardingComplete();
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
 
     if (mounted) {
       Navigator.of(context).pushReplacement(
@@ -151,7 +151,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                     ),
                     child: const Center(
                       child: Text(
-                        'P',
+                        'C',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 32,
@@ -170,7 +170,7 @@ class _SyncOnboardingScreenState extends ConsumerState<SyncOnboardingScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Plated syncs your family recipes in real-time across devices using your Vercel & Neon Postgres serverless backend.',
+                    'Castiron syncs your family recipes in real-time across devices using your Vercel & Neon Postgres serverless backend.',
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: scheme.onSurfaceVariant,
                       height: 1.5,

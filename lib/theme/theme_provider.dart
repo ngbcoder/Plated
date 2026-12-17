@@ -17,7 +17,7 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(() {
 });
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
-  static const String _key = 'plated_theme_mode';
+  static const String _key = 'castiron_theme_mode';
 
   @override
   ThemeMode build() {
@@ -49,7 +49,7 @@ final dynamicColorProvider = NotifierProvider<DynamicColorNotifier, bool>(() {
 });
 
 class DynamicColorNotifier extends Notifier<bool> {
-  static const String _key = 'plated_dynamic_color';
+  static const String _key = 'castiron_dynamic_color';
 
   @override
   bool build() {

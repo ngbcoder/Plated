@@ -86,7 +86,7 @@ function LoginForm() {
     <div className="max-w-md mx-auto py-12">
       <div className="bg-white rounded-3xl p-8 border border-[#E8E2D9] shadow-sm">
         <h1 className="text-2xl font-serif font-bold text-[#1E1B18] mb-2 text-center">
-          {isSignUp ? 'Create Plated Account' : 'Welcome Back'}
+          {isSignUp ? 'Create Castiron Account' : 'Welcome Back'}
         </h1>
         <p className="text-sm text-[#78716C] mb-6 text-center">
           {isSignUp

@@ -7,24 +7,24 @@ import 'app_typography.dart';
 import 'palette.dart';
 
 /// Light/dark schemes derived from the culinary seed palette.
-abstract final class PlatedColorSchemes {
+abstract final class CastironColorSchemes {
   static ColorScheme culinaryLight() => ColorScheme.fromSeed(
-    seedColor: PlatedColors.tomato,
+    seedColor: CastironColors.tomato,
     brightness: Brightness.light,
-    primary: PlatedColors.tomato,
-    secondary: PlatedColors.sage,
-    tertiary: PlatedColors.saffron,
-    surface: PlatedColors.cream,
-    outline: PlatedColors.parchment,
+    primary: CastironColors.tomato,
+    secondary: CastironColors.sage,
+    tertiary: CastironColors.saffron,
+    surface: CastironColors.cream,
+    outline: CastironColors.parchment,
   );
 
   static ColorScheme culinaryDark() => ColorScheme.fromSeed(
-    seedColor: PlatedColors.tomato,
+    seedColor: CastironColors.tomato,
     brightness: Brightness.dark,
-    primary: PlatedColors.tomato,
-    secondary: PlatedColors.sage,
-    tertiary: PlatedColors.saffron,
-    surface: PlatedColors.charcoal,
+    primary: CastironColors.tomato,
+    secondary: CastironColors.sage,
+    tertiary: CastironColors.saffron,
+    surface: CastironColors.charcoal,
   );
 }
 
@@ -37,8 +37,8 @@ class AppThemes {
 
   /// Culinary-seed themes, used when no system palette is available.
   factory AppThemes.culinary() => AppThemes(
-    light: themed(PlatedColorSchemes.culinaryLight()),
-    dark: themed(PlatedColorSchemes.culinaryDark()),
+    light: themed(CastironColorSchemes.culinaryLight()),
+    dark: themed(CastironColorSchemes.culinaryDark()),
   );
 
   /// Themes from Android system dynamic color schemes. `dynamic_color`
@@ -54,10 +54,10 @@ class AppThemes {
 
   static ThemeData themed(ColorScheme scheme) => ThemeData(
     colorScheme: scheme,
-    textTheme: PlatedTypography.textTheme(scheme.onSurface),
+    textTheme: CastironTypography.textTheme(scheme.onSurface),
     useMaterial3: true,
     scaffoldBackgroundColor: scheme.surface,
-    cardTheme: const CardThemeData(shape: PlatedShapes.cardShape),
+    cardTheme: const CardThemeData(shape: CastironShapes.cardShape),
   );
 
   /// Copies every (non-deprecated) role from a `material_ui` scheme into

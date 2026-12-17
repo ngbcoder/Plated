@@ -185,7 +185,7 @@ class RecipeExportService {
 
     final envelope = {
       'version': 1,
-      'algorithm': 'plated-xor-v1',
+      'algorithm': 'castiron-xor-v1',
       'data': base64Encode(encrypted),
     };
     return json.encode(envelope);

@@ -58,11 +58,11 @@ class _AdvancedSearchSheetState extends State<AdvancedSearchSheet> {
       _minRating = null;
       _pantryMatchOnly = false;
     });
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
   }
 
   void _apply() {
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     final updated = widget.initialCriteria.copyWith(
       selectedCookbook: _selectedCookbook,
       maxTimeMinutes: _maxTimeMinutes,
@@ -119,7 +119,7 @@ class _AdvancedSearchSheetState extends State<AdvancedSearchSheet> {
                     selected: _selectedCookbook == null,
                     onSelected: (_) {
                       setState(() => _selectedCookbook = null);
-                      PlatedHaptics.checkboxToggle();
+                      CastironHaptics.checkboxToggle();
                     },
                   ),
                   const SizedBox(width: 8),
@@ -133,7 +133,7 @@ class _AdvancedSearchSheetState extends State<AdvancedSearchSheet> {
                         setState(() {
                           _selectedCookbook = selected ? cb.name : null;
                         });
-                        PlatedHaptics.checkboxToggle();
+                        CastironHaptics.checkboxToggle();
                       },
                     ),
                     const SizedBox(width: 8),
@@ -159,7 +159,7 @@ class _AdvancedSearchSheetState extends State<AdvancedSearchSheet> {
                     selected: _maxTimeMinutes == timeOption,
                     onSelected: (_) {
                       setState(() => _maxTimeMinutes = timeOption);
-                      PlatedHaptics.checkboxToggle();
+                      CastironHaptics.checkboxToggle();
                     },
                   ),
                   const SizedBox(width: 8),
@@ -186,7 +186,7 @@ class _AdvancedSearchSheetState extends State<AdvancedSearchSheet> {
                     selected: _minRating == ratingOption,
                     onSelected: (_) {
                       setState(() => _minRating = ratingOption);
-                      PlatedHaptics.checkboxToggle();
+                      CastironHaptics.checkboxToggle();
                     },
                   ),
                   const SizedBox(width: 8),
@@ -205,7 +205,7 @@ class _AdvancedSearchSheetState extends State<AdvancedSearchSheet> {
             value: _pantryMatchOnly,
             onChanged: (val) {
               setState(() => _pantryMatchOnly = val);
-              PlatedHaptics.checkboxToggle();
+              CastironHaptics.checkboxToggle();
             },
             contentPadding: EdgeInsets.zero,
           ),

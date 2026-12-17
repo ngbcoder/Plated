@@ -89,9 +89,9 @@ module.exports = async function handler(req, res) {
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Plated//Meal Plan Feed//EN',
+      'PRODID:-//Castiron//Meal Plan Feed//EN',
       'CALSCALE:GREGORIAN',
-      `X-WR-CALNAME:Plated (${householdId})`,
+      `X-WR-CALNAME:Castiron (${householdId})`,
     ];
     for (const plan of plans) {
       const dateCompact = String(plan.date).replace(/-/g, '');

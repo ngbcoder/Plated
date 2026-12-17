@@ -58,7 +58,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _error = null;
       _info = null;
     });
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     try {
       final notifier = ref.read(authUserProvider.notifier);
       if (_isSignUp) {
@@ -82,7 +82,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _error = null;
       _info = null;
     });
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     try {
       final idToken = await ref.read(googleIdTokenServiceProvider).getIdToken();
       await ref
@@ -104,7 +104,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _error = null;
       _info = null;
     });
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     try {
       final url = await ref
           .read(authUserProvider.notifier)
@@ -117,7 +117,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       setState(() {
         _info = launched
             ? 'Complete Discord sign-in in the browser — you will '
-                  'return to Plated automatically.'
+                  'return to Castiron automatically.'
             : null;
         _error = launched ? null : 'Could not open the Discord sign-in page.';
       });
@@ -197,7 +197,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Sign in with your Plated account to sync recipes '
+                    'Sign in with your Castiron account to sync recipes '
                     'across your family\'s devices.',
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: scheme.onSurfaceVariant,

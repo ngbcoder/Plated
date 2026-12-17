@@ -118,12 +118,12 @@ class _MealPlannerScreenState extends ConsumerState<MealPlannerScreen> {
           customTitle: customTitle,
           servings: servings,
         );
-    if (mounted) PlatedHaptics.checkboxToggle();
+    if (mounted) CastironHaptics.checkboxToggle();
   }
 
   Future<void> _remove(MealPlan plan) async {
     await ref.read(mealPlannerServiceProvider).remove(plan.id);
-    if (mounted) PlatedHaptics.checkboxToggle();
+    if (mounted) CastironHaptics.checkboxToggle();
   }
 
   Future<String?> _promptCustomTitle() async {
@@ -297,7 +297,7 @@ class _MealPlannerScreenState extends ConsumerState<MealPlannerScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
   }
 
   Future<void> _copyIcsLink(String householdId) async {
@@ -456,7 +456,7 @@ class _MealPlannerScreenState extends ConsumerState<MealPlannerScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
-        borderRadius: PlatedShapes.cardBorderRadius,
+        borderRadius: CastironShapes.cardBorderRadius,
         border: Border.all(
           color: isToday ? scheme.primary : scheme.outlineVariant,
           width: isToday ? 1.5 : 1,

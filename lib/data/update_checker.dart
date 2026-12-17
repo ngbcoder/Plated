@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
-/// A newer Plated release available on GitHub.
+/// A newer Castiron release available on GitHub.
 class AvailableUpdate {
   const AvailableUpdate({
     required this.versionLabel,
@@ -19,7 +19,7 @@ class AvailableUpdate {
   final String? downloadUrl;
 }
 
-/// Checks GitHub Releases for a newer signed Plated build so the app
+/// Checks GitHub Releases for a newer signed Castiron build so the app
 /// can tell the user an update is available instead of silently
 /// staying behind. Plain Dart (injectable HTTP) for unit testing.
 class UpdateChecker {

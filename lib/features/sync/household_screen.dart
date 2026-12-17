@@ -72,7 +72,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
       return;
     }
     setState(() => _isGeneratingCode = true);
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     final messenger = ScaffoldMessenger.of(context);
     try {
       final token = await ref.read(authUserProvider.notifier).accessToken();
@@ -136,7 +136,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
       _isJoining = true;
       _joinError = null;
     });
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     final messenger = ScaffoldMessenger.of(context);
     try {
       final token = await ref.read(authUserProvider.notifier).accessToken();
@@ -284,7 +284,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
       return;
     }
     setState(() => _isSyncing = true);
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     final messenger = ScaffoldMessenger.of(context);
     try {
       final token = await ref.read(authUserProvider.notifier).accessToken();
@@ -315,12 +315,12 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
       _generateCode();
       return;
     }
-    PlatedHaptics.checkboxToggle();
+    CastironHaptics.checkboxToggle();
     try {
       await SharePlus.instance.share(
         ShareParams(
-          text: 'Join my Plated household: $link',
-          subject: 'Join my Plated household',
+          text: 'Join my Castiron household: $link',
+          subject: 'Join my Castiron household',
         ),
       );
     } catch (_) {
@@ -342,8 +342,8 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final jsonStr = await service.exportFullBackupJson(householdId);
     await service.shareFile(
       jsonStr,
-      'plated_backup_$householdId.json',
-      'Plated Backup & Export',
+      'castiron_backup_$householdId.json',
+      'Castiron Backup & Export',
     );
   }
 
@@ -353,7 +353,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final csvStr = await service.exportPantryCsv(householdId);
     await service.shareFile(
       csvStr,
-      'plated_pantry.csv',
+      'castiron_pantry.csv',
       'Pantry Inventory CSV',
     );
   }
@@ -362,7 +362,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
     final householdId = ref.read(currentHouseholdIdProvider);
     final service = ref.read(recipeExportServiceProvider);
     final text = await service.exportGroceryText(householdId);
-    await service.shareFile(text, 'plated_grocery_list.txt', 'Grocery List');
+    await service.shareFile(text, 'castiron_grocery_list.txt', 'Grocery List');
   }
 
   @override
@@ -704,7 +704,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                           subtitle: Text(
                             authUser == null
                                 ? 'Sign in to sync across devices'
-                                : 'Plated account',
+                                : 'Castiron account',
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -797,7 +797,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                               ref
                                   .read(themeModeProvider.notifier)
                                   .setThemeMode(mode);
-                              PlatedHaptics.checkboxToggle();
+CastironHaptics.checkboxToggle();
                             },
                           ),
                           const SizedBox(height: 8),
@@ -806,7 +806,7 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                           title: const Text('Dynamic color'),
                           subtitle: const Text(
                             'Use your device wallpaper colors (Android Monet). '
-                            'Off keeps the Plated culinary palette.',
+                            'Off keeps the Castiron culinary palette.',
                           ),
                           value: dynamicColorEnabled,
                           shape: RoundedRectangleBorder(

@@ -75,20 +75,20 @@ via [.github/workflows/release.yml](.github/workflows/release.yml).
    updated with a new signing key:
 
    ```sh
-   keytool -genkey -v -keystore plated-release.jks -storetype JKS \
-     -keyalg RSA -keysize 2048 -validity 10000 -alias plated
-   base64 -w 0 plated-release.jks > plated-release.jks.b64   # Linux
-   # macOS: base64 -i plated-release.jks -o plated-release.jks.b64
+keytool -genkey -v -keystore castiron-release.jks -storetype JKS \
+      -keyalg RSA -keysize 2048 -validity 10000 -alias castiron
+   base64 -w 0 castiron-release.jks > castiron-release.jks.b64   # Linux
+   # macOS: base64 -i castiron-release.jks -o castiron-release.jks.b64
    ```
 
 2. Add these repository secrets (Settings → Secrets and variables → Actions):
 
    | Secret | Value |
    |---|---|
-   | `PLATED_KEYSTORE_BASE64` | Contents of `plated-release.jks.b64` |
-   | `PLATED_KEYSTORE_PASSWORD` | Keystore password |
-   | `PLATED_KEY_ALIAS` | Key alias (e.g. `plated`) |
-   | `PLATED_KEY_PASSWORD` | Key password |
+   | `CASTIRON_KEYSTORE_BASE64` | Contents of `castiron-release.jks.b64` |
+   | `CASTIRON_KEYSTORE_PASSWORD` | Keystore password |
+   | `CASTIRON_KEY_ALIAS` | Key alias (e.g. `castiron`) |
+   | `CASTIRON_KEY_PASSWORD` | Key password |
 
    Keystore files are git-ignored (`*.jks`, `*.keystore`); never commit one.
 
@@ -97,11 +97,11 @@ via [.github/workflows/release.yml](.github/workflows/release.yml).
 1. Bump `version:` in `pubspec.yaml` (e.g. `0.2.0+2`) and commit.
 2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`
 3. The workflow verifies, tests, builds the signed APK, and publishes the
-   GitHub Release with per-ABI APKs attached (e.g. `plated-v0.2.0-arm64-v8a.apk`,
-   `plated-v0.2.0-armeabi-v7a.apk`, `plated-v0.2.0-x86_64.apk`).
+   GitHub Release with per-ABI APKs attached (e.g. `castiron-v0.2.0-arm64-v8a.apk`,
+   `castiron-v0.2.0-armeabi-v7a.apk`, `castiron-v0.2.0-x86_64.apk`).
 
-For a local signed build, set `PLATED_KEYSTORE_FILE`,
-`PLATED_KEYSTORE_PASSWORD`, `PLATED_KEY_ALIAS`, and `PLATED_KEY_PASSWORD`
+For a local signed build, set `CASTIRON_KEYSTORE_FILE`,
+`CASTIRON_KEYSTORE_PASSWORD`, `CASTIRON_KEY_ALIAS`, and `CASTIRON_KEY_PASSWORD`
 in your shell environment, then run `flutter build apk --release`.
 Setting only some of them fails fast with an explanatory error.
 

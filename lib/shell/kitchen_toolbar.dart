@@ -32,12 +32,12 @@ class FloatingKitchenToolbar extends StatelessWidget {
 
     return Material(
       color: scheme.surfaceContainerHighest,
-      borderRadius: PlatedShapes.toolbarBorderRadius,
+      borderRadius: CastironShapes.toolbarBorderRadius,
       elevation: 6,
       shadowColor: scheme.shadow.withValues(alpha: 0.2),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
-        height: PlatedShapes.toolbarHeight,
+        height: CastironShapes.toolbarHeight,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
