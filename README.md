@@ -1,4 +1,4 @@
-# Plated
+# Castiron
 
 An offline-first Android kitchen app — recipe box, meal planning, multi-zone
 pantry tracking, and shared grocery lists — inspired by Paprika Recipe
@@ -34,7 +34,7 @@ what [Obtainium](https://github.com/ImranR98/Obtainium) tracks:
 
 1. Install Obtainium (from F-Droid or its GitHub releases).
 2. In Obtainium, add a new app and choose the **GitHub** source.
-3. Enter this repository URL: `https://github.com/ngbcoder/Plated`
+3. Enter this repository URL: `https://github.com/ngbcoder/Castiron`
 4. Save. Obtainium will offer updates from tagged releases (`v*`).
 
 Notes:

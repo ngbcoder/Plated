@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/data/app_database.dart';
-import 'package:plated/features/importer/paprika_importer.dart';
+import 'package:castiron/data/app_database.dart';
+import 'package:castiron/features/importer/paprika_importer.dart';
 
 void main() {
   late AppDatabase db;

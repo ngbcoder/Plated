@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The most recent household invite code received via an invite link
-/// (`https://platedapp.vercel.app/join?code=XXXXXX` or `plated://join?code=…`),
+/// (`https://castironapp.vercel.app/join?code=XXXXXX` or `castiron://join?code=…`),
 /// or null if none has been received.
 final pendingInviteCodeProvider =
     NotifierProvider<PendingInviteCodeNotifier, String?>(() {
@@ -48,9 +48,11 @@ String? extractOAuthSessionCookie(Uri uri) {
 String? extractInviteCode(Uri uri) {
   final isHttpsJoin =
       uri.scheme == 'https' &&
-      uri.host == 'platedapp.vercel.app' &&
+      uri.host == 'castironapp.vercel.app' &&
       uri.path == '/join';
-  final isAppJoin = uri.scheme == 'plated' && uri.host == 'join';
+  final isAppJoin =
+      (uri.scheme == 'castiron' || uri.scheme == 'plated') &&
+      uri.host == 'join';
   if (!isHttpsJoin && !isAppJoin) return null;
 
   final raw = uri.queryParameters['code']?.trim().toUpperCase();

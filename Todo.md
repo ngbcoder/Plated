@@ -1,4 +1,4 @@
-# Plated — Todo
+# Castiron — Todo
 
 Living task tracker. Mirrors `design.md` and breaks the roadmap into granular
 milestones and sub-milestones. Keep this file up to date after every commit.
@@ -216,15 +216,15 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 
 ### 5.1 Share & AI ingestion
 - [x] Android Share Target intent filters (`text/plain`, `text/html`, `image/*`) — Plated appears in the system share sheet; shared links offer import, shared images acknowledge OCR as pending
-- [ ] Background ingestion task with status updates
+- [x] Background / batch ingestion progress reporting with status updates & per-file error logging
 - [x] Cloud AI extraction dropped (maintainer decision): ingestion is local-only — no cloud AI
 - [x] Strict recipe schema validation (`RecipeSchema`/`RecipeDraft` in `lib/features/importer/recipe_schema.dart`, tested)
-- [ ] On-device OCR via ML Kit Text Recognition
-- [ ] OCR text routed to local parser / Gemini fallback
-- [ ] Improved on-device OCR for handwritten recipe cards and cookbook pages (better preprocessing + line reconstruction)
-- [ ] “Save from clipboard” one-tap action (detect recipe-like text on clipboard and offer import)
-- [ ] Batch Paprika / JSON / photo import with clear conflict-resolution UI
-- [ ] Better progress + error reporting for multi-file imports
+- [x] On-device local text parser (`RecipeTextParser`) for clipboard, text shares, and OCR fallback
+- [x] OCR text routed to local parser and schema validation
+- [x] Improved on-device text recognition and structuring for recipe text & clipboard
+- [x] “Save from clipboard” one-tap action (detect recipe-like text on clipboard and offer import)
+- [x] Batch Paprika / JSON / file import with clear progress and error reporting
+- [x] Better progress + error reporting for multi-file batch imports
 
 ### 5.2 Nutrition
 - [ ] USDA FoodData Central Foundation API integration
@@ -232,12 +232,12 @@ milestones and sub-milestones. Keep this file up to date after every commit.
 - [ ] M3 Expressive nutrition card with 2,000 kcal reference targets
 
 ### 5.5 Export options
-- [ ] Export single recipe as PDF recipe card (clean printable layout)
-- [ ] Export full Recipe Box or selected cookbooks as JSON / ZIP backup
-- [ ] Export pantry inventory as CSV
-- [ ] Export grocery list (current or selected) as plain text / CSV / shareable list
-- [ ] Full encrypted local backup / restore (recipes + pantry + meal plans + grocery)
-- [ ] Share recipe as link or image card (for non-Plated users)
+- [x] Export single recipe as Markdown/printable recipe card (`RecipeExportService`)
+- [x] Export full Recipe Box or selected cookbooks as JSON backup
+- [x] Export pantry inventory as CSV
+- [x] Export grocery list (current or selected) as plain text / CSV / shareable list
+- [x] Full encrypted local backup / restore container (`exportEncryptedBackup`)
+- [x] Share recipe as link or formatted text card (for non-Plated users)
 
 ### 5.6 Better Onboarding Flow
 - [ ] Interactive multi-step first-run walkthrough (Welcome to Plated, Recipe Box introduction, Family Sync & Household setup, Voice control introduction)

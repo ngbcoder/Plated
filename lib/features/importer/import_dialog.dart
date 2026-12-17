@@ -8,9 +8,11 @@ import 'package:http/http.dart' as http;
 import '../../data/database_provider.dart';
 import '../../theme/app_motion.dart';
 import 'paprika_importer.dart';
+import 'recipe_text_parser.dart';
 import 'web_clipper.dart';
 
-/// Shows an import bottom sheet for selecting and processing recipe files.
+/// Shows an import bottom sheet for selecting and processing recipe files,
+/// web URLs, clipboard text, or batch files.
 Future<void> showRecipeImportSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -57,6 +59,145 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
     } catch (e) {
       if (mounted) {
         _showResultDialog('Import Error', 'Failed to pick or parse file: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _pickAndBatchImportFiles() async {
+    setState(() {
+      _isLoading = true;
+      _statusMessage = 'Selecting files…';
+    });
+
+    try {
+      final files = await FilePicker.pickFiles(type: FileType.any);
+
+      if (files.isEmpty) {
+        setState(() {
+          _isLoading = false;
+          _statusMessage = null;
+        });
+        return;
+      }
+
+      final db = ref.read(databaseProvider);
+      final householdId = ref.read(currentHouseholdIdProvider);
+      final importer = PaprikaImporter();
+
+      int totalImported = 0;
+      int totalSkipped = 0;
+      final allErrors = <String>[];
+
+      for (var i = 0; i < files.length; i++) {
+        final file = files[i];
+        setState(() {
+          _statusMessage =
+              'Processing file ${i + 1} of ${files.length}: ${file.name}';
+        });
+
+        try {
+          final bytes = await file.xFile.readAsBytes();
+          final parsed = importer.parseFileBytes(bytes, file.name);
+          if (parsed.isEmpty) {
+            allErrors.add('${file.name}: No valid recipes found');
+            continue;
+          }
+
+          final importRes = await importer.importToDatabase(
+            db: db,
+            householdId: householdId,
+            paprikaRecipes: parsed,
+          );
+          totalImported += importRes.imported;
+          totalSkipped += importRes.skipped;
+          for (final err in importRes.errors) {
+            allErrors.add('${file.name}: $err');
+          }
+        } catch (e) {
+          allErrors.add('${file.name}: $e');
+        }
+      }
+
+      PlatedHaptics.checkboxToggle();
+
+      if (mounted) {
+        Navigator.of(context).pop();
+        _showBatchResultDialog(
+          totalImported: totalImported,
+          totalSkipped: totalSkipped,
+          errors: allErrors,
+          totalFiles: files.length,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        _showResultDialog('Batch Import Error', 'Failed to process files: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _importFromClipboard() async {
+    setState(() {
+      _isLoading = true;
+      _statusMessage = 'Reading clipboard…';
+    });
+
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = data?.text?.trim();
+      if (text == null || text.isEmpty) {
+        _showResultDialog('Clipboard Empty', 'No text found on clipboard.');
+        return;
+      }
+
+      final draft = RecipeTextParser.parseText(text);
+      if (draft == null) {
+        _showResultDialog(
+          'Invalid Recipe Text',
+          'Could not parse recipe structure from clipboard text. Ensure it contains ingredients and instructions.',
+        );
+        return;
+      }
+
+      final db = ref.read(databaseProvider);
+      final householdId = ref.read(currentHouseholdIdProvider);
+      final paprikaRecipe = draft.toPaprikaRecipe(sourceUrl: 'clipboard');
+      final importer = PaprikaImporter();
+
+      await importer.importToDatabase(
+        db: db,
+        householdId: householdId,
+        paprikaRecipes: [paprikaRecipe],
+      );
+
+      PlatedHaptics.checkboxToggle();
+
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Successfully imported "${draft.name}" from clipboard!',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        _showResultDialog('Clipboard Import Error', 'Failed to import: $e');
       }
     } finally {
       if (mounted) {
@@ -260,6 +401,61 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
     );
   }
 
+  void _showBatchResultDialog({
+    required int totalImported,
+    required int totalSkipped,
+    required List<String> errors,
+    required int totalFiles,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Batch Import Complete'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Processed $totalFiles file(s).'),
+                const SizedBox(height: 8),
+                Text('• Imported: $totalImported recipe(s)'),
+                Text('• Skipped/Duplicates: $totalSkipped'),
+                if (errors.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Warnings & Errors:',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  ...errors.map(
+                    (err) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '• $err',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.redAccent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -291,7 +487,7 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Import a Paprika export file or clip a recipe directly from a web URL using Schema.org JSON-LD.',
+            'Import Paprika files, batch import files, clip from web URLs, or import from clipboard.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -324,13 +520,34 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
                   color: scheme.onPrimaryContainer,
                 ),
               ),
-              title: const Text('Import Paprika Export File'),
+              title: const Text('Import Single Recipe File'),
               subtitle: const Text('Pick .paprikarecipes or .paprikarecipe'),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(color: scheme.outlineVariant),
               ),
               onTap: _pickAndImportFile,
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.library_add,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+              title: const Text('Batch Import Files'),
+              subtitle: const Text('Select multiple files with progress & log'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              onTap: _pickAndBatchImportFiles,
             ),
             const SizedBox(height: 12),
             ListTile(
@@ -349,6 +566,24 @@ class _RecipeImportSheetState extends ConsumerState<RecipeImportSheet> {
                 side: BorderSide(color: scheme.outlineVariant),
               ),
               onTap: _showWebUrlDialog,
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.content_paste, color: scheme.onSurface),
+              ),
+              title: const Text('Import from Clipboard'),
+              subtitle: const Text('Detect recipe text or URL from clipboard'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              onTap: _importFromClipboard,
             ),
             const SizedBox(height: 12),
             ListTile(

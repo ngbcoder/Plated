@@ -51,15 +51,6 @@ jobs:
           echo "$PLATED_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/plated-release.jks"
           echo "PLATED_KEYSTORE_FILE=$RUNNER_TEMP/plated-release.jks" >> "$GITHUB_ENV"
 
-      - name: Print Keystore Fingerprint
-        env:
-          PLATED_KEYSTORE_PASSWORD: ${{ secrets.PLATED_KEYSTORE_PASSWORD }}
-          PLATED_KEY_ALIAS: ${{ secrets.PLATED_KEY_ALIAS }}
-        run: |
-          keytool -list -v -keystore "$RUNNER_TEMP/plated-release.jks" \
-            -alias "$PLATED_KEY_ALIAS" \
-            -storepass "$PLATED_KEYSTORE_PASSWORD"
-
       - name: Install dependencies
         run: flutter pub get
 

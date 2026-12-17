@@ -301,7 +301,7 @@ class _MealPlannerScreenState extends ConsumerState<MealPlannerScreen> {
   }
 
   Future<void> _copyIcsLink(String householdId) async {
-    final url = 'https://platedapp.vercel.app/api/calendar/$householdId.ics';
+    final url = 'https://castironapp.vercel.app/api/calendar/$householdId.ics';
     await Clipboard.setData(ClipboardData(text: url));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

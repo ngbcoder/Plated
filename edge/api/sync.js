@@ -54,7 +54,7 @@ async function checkRateLimit(userId) {
 // allowed Origin. Native mobile clients ignore these headers.
 // Override the allow-list with CORS_ALLOWED_ORIGINS (comma-separated).
 const CORS_ORIGINS = (process.env.CORS_ALLOWED_ORIGINS ||
-  'https://platedapp.vercel.app,http://localhost:3000')
+  'https://castironapp.vercel.app,http://localhost:3000')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);

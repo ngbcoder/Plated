@@ -19,7 +19,7 @@ class SyncService {
   final http.Client httpClient;
 
   int _lastSyncAt = 0;
-  String apiUrl = 'https://platedapp.vercel.app/api/sync';
+  String apiUrl = 'https://castironapp.vercel.app/api/sync';
 
   SyncService({required this.db, http.Client? httpClient})
     : httpClient = httpClient ?? http.Client();

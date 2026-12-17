@@ -4,9 +4,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:plated/data/app_database.dart';
-import 'package:plated/data/tables.dart';
-import 'package:plated/features/planning/pantry_service.dart';
+import 'package:castiron/data/app_database.dart';
+import 'package:castiron/data/tables.dart';
+import 'package:castiron/features/planning/pantry_service.dart';
 
 void main() {
   group('freshnessFor', () {

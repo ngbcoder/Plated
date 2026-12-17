@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/data/app_database.dart';
-import 'package:plated/features/recipe_box/duplicate_merge_service.dart';
+import 'package:castiron/data/app_database.dart';
+import 'package:castiron/features/recipe_box/duplicate_merge_service.dart';
 
 void main() {
   late AppDatabase db;

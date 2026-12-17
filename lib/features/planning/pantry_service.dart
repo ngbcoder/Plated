@@ -135,7 +135,7 @@ class PantryService {
       final response = await _client.get(
         uri,
         headers: {
-          'User-Agent': 'Plated/1.0 (https://github.com/ngbcoder/Plated)',
+          'User-Agent': 'Castiron/1.0 (https://github.com/ngbcoder/Castiron)',
         },
       );
       if (response.statusCode != 200) return null;

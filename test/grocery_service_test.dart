@@ -1,9 +1,9 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/data/app_database.dart';
-import 'package:plated/features/planning/grocery_list_builder.dart';
-import 'package:plated/features/planning/grocery_service.dart';
-import 'package:plated/features/planning/ingredient_parser.dart';
+import 'package:castiron/data/app_database.dart';
+import 'package:castiron/features/planning/grocery_list_builder.dart';
+import 'package:castiron/features/planning/grocery_service.dart';
+import 'package:castiron/features/planning/ingredient_parser.dart';
 
 void main() {
   late AppDatabase db;

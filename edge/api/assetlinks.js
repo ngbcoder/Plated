@@ -16,7 +16,7 @@ module.exports = function handler(req, res) {
       relation: ['delegate_permission/common.handle_all_urls'],
       target: {
         namespace: 'android_app',
-        package_name: 'com.hoid.plated',
+        package_name: 'com.hoid.castiron',
         sha256_cert_fingerprints: SHA256_CERT_FINGERPRINTS,
       },
     },

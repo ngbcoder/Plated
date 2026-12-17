@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/tts_service.dart';
+import 'package:castiron/features/recipe_box/tts_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

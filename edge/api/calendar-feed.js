@@ -100,7 +100,7 @@ module.exports = async function handler(req, res) {
         plan.custom_title || titles[plan.recipe_id] || plan.recipe_id || 'Meal';
       lines.push(
         'BEGIN:VEVENT',
-        `UID:${plan.id}@platedapp.vercel.app`,
+        `UID:${plan.id}@castironapp.vercel.app`,
         `DTSTAMP:${stamp}`,
         `DTSTART:${dateCompact}T${startTime}`,
         `DTEND:${dateCompact}T${addHour(startTime)}`,
@@ -113,7 +113,7 @@ module.exports = async function handler(req, res) {
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      `inline; filename="plated-${householdId}.ics"`,
+      `inline; filename="castiron-${householdId}.ics"`,
     );
     return res.status(200).send(lines.join('\r\n') + '\r\n');
   } catch (err) {

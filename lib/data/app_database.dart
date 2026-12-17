@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   /// Platform database stored in the application documents directory.
-  AppDatabase.defaults() : super(driftDatabase(name: 'plated'));
+  AppDatabase.defaults() : super(driftDatabase(name: 'castiron'));
 
   @override
   int get schemaVersion => 2;

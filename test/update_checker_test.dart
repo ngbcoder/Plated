@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:plated/data/update_checker.dart';
+import 'package:castiron/data/update_checker.dart';
 
 void main() {
   group('isNewerVersion', () {
@@ -22,13 +22,13 @@ void main() {
       final client = MockClient((request) async {
         expect(
           request.url.toString(),
-          'https://api.github.com/repos/ngbcoder/Plated/releases/latest',
+          'https://api.github.com/repos/ngbcoder/Castiron/releases/latest',
         );
         return http.Response(
           json.encode({
             'tag_name': 'v1.1.0',
             'html_url':
-                'https://github.com/ngbcoder/Plated/releases/tag/v1.1.0',
+                'https://github.com/ngbcoder/Castiron/releases/tag/v1.1.0',
             'assets': [
               {
                 'name': 'app-release.apk',

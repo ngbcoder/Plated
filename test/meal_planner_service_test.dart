@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/data/app_database.dart';
-import 'package:plated/data/tables.dart';
-import 'package:plated/features/planning/meal_planner_service.dart';
-import 'package:plated/features/planning/pantry_service.dart';
+import 'package:castiron/data/app_database.dart';
+import 'package:castiron/data/tables.dart';
+import 'package:castiron/features/planning/meal_planner_service.dart';
+import 'package:castiron/features/planning/pantry_service.dart';
 
 void main() {
   late AppDatabase db;

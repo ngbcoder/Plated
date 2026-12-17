@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/cook_mode_steps.dart';
+import 'package:castiron/features/recipe_box/cook_mode_steps.dart';
 
 void main() {
   group('splitSteps', () {

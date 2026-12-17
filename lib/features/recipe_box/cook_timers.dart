@@ -56,7 +56,7 @@ abstract class TimerScheduler {
 }
 
 class MethodChannelTimerScheduler implements TimerScheduler {
-  static const MethodChannel _channel = MethodChannel('plated/timers');
+  static const MethodChannel _channel = MethodChannel('castiron/timers');
 
   @override
   Future<void> schedule(CookTimer timer) async {
@@ -118,7 +118,7 @@ final cookTimersProvider = NotifierProvider<CookTimerNotifier, List<CookTimer>>(
 /// Active cook timers. Persisted to SharedPreferences so the list
 /// survives restarts; the native alarms survive independently.
 class CookTimerNotifier extends Notifier<List<CookTimer>> {
-  static const String _key = 'plated_cook_timers';
+  static const String _key = 'castiron_cook_timers';
 
   TimerScheduler get _scheduler => ref.read(timerSchedulerProvider);
 

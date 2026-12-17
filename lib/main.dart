@@ -29,7 +29,7 @@ class App extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themes = ref.watch(appThemesProvider);
     return MaterialApp(
-      title: 'Plated',
+      title: 'Castiron',
       theme: themes.light,
       darkTheme: themes.dark,
       themeMode: ref.watch(themeModeProvider),

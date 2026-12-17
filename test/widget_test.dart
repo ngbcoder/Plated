@@ -1,7 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/main.dart';
+import 'package:castiron/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

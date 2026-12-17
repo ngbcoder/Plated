@@ -1,4 +1,4 @@
-package com.hoid.plated
+package com.hoid.castiron
 
 import android.Manifest
 import android.app.AlarmManager
@@ -19,7 +19,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-private const val TIMER_CHANNEL = "plated_cook_timers"
+private const val TIMER_CHANNEL = "castiron_cook_timers"
 private const val ONGOING_NOTIFICATION_ID = 9471
 private const val NOTIFICATION_PERMISSION_REQUEST = 4213
 
@@ -30,7 +30,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "plated/timers",
+            "castiron/timers",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "schedule" -> {
@@ -102,7 +102,7 @@ private object TimerNotifier {
                         "Cook timers",
                         NotificationManager.IMPORTANCE_HIGH,
                     )
-                channel.description = "Cooking timers set in Plated Cook Mode"
+                channel.description = "Cooking timers set in Castiron Cook Mode"
                 channel.enableVibration(true)
                 manager.createNotificationChannel(channel)
             }

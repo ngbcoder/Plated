@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/fuzzy_duplicates.dart';
+import 'package:castiron/features/recipe_box/fuzzy_duplicates.dart';
 
 RecipeDuplicateCandidate candidate(
   String id,

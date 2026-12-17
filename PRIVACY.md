@@ -139,4 +139,4 @@ We may update this policy as Plated evolves. We will update the "Last updated" d
 
 ## 12. Contact
 
-Questions, requests, or concerns: open an issue at [github.com/ngbcoder/Plated/issues](https://github.com/ngbcoder/Plated/issues) or email **[your-contact-email]**.
+Questions,requests, or concerns: open an issue at [github.com/ngbcoder/Castiron/issues](https://github.com/ngbcoder/Castiron/issues) or email **[your-contact-email]**.

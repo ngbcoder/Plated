@@ -28,7 +28,7 @@ class UpdateChecker {
 
   final http.Client _client;
 
-  static const String defaultRepo = 'ngbcoder/Plated';
+  static const String defaultRepo = 'ngbcoder/Castiron';
 
   Future<AvailableUpdate?> checkLatest({
     required String currentVersion,
@@ -39,7 +39,7 @@ class UpdateChecker {
         Uri.parse('https://api.github.com/repos/$repo/releases/latest'),
         headers: {
           'Accept': 'application/vnd.github+json',
-          'User-Agent': 'Plated/1.0 (https://github.com/ngbcoder/Plated)',
+          'User-Agent': 'Castiron/1.0 (https://github.com/ngbcoder/Castiron)',
         },
       );
       if (response.statusCode != 200) return null;

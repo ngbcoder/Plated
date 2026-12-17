@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/cook_timers.dart';
+import 'package:castiron/features/recipe_box/cook_timers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

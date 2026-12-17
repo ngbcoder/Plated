@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
-        android:label="Plated"
+        android:label="Castiron"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- Adaptive icon: see res/mipmap-anydpi-v26/ic_launcher.xml -->
@@ -36,13 +36,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Household invite App Link: https://platedapp.vercel.app/join?code=XXXXXX
+            <!-- Household invite App Link: https://castironapp.vercel.app/join?code=XXXXXX
                  Verified against /.well-known/assetlinks.json on that domain. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="platedapp.vercel.app" android:pathPrefix="/join"/>
+                <data android:scheme="https" android:host="castironapp.vercel.app" android:pathPrefix="/join"/>
             </intent-filter>
             <!-- Fallback deep link used by the /join landing page when the
                  App Link is not (yet) verified on the device. -->

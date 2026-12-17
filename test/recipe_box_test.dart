@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/recipe_summary.dart';
+import 'package:castiron/features/recipe_box/recipe_summary.dart';
 
 RecipeSummary _recipe(
   String title, {

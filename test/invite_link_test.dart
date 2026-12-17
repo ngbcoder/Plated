@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/sync/invite_link.dart';
+import 'package:castiron/features/sync/invite_link.dart';
 
 void main() {
   group('extractInviteCode', () {
     test('accepts the https App Link and normalizes to uppercase', () {
-      final uri = Uri.parse('https://platedapp.vercel.app/join?code=t7e2et');
+      final uri = Uri.parse('https://castironapp.vercel.app/join?code=t7e2et');
       expect(extractInviteCode(uri), 'T7E2ET');
     });
 
@@ -20,7 +20,7 @@ void main() {
       );
       expect(
         extractInviteCode(
-          Uri.parse('https://platedapp.vercel.app/api/sync?code=AB12CD'),
+          Uri.parse('https://castironapp.vercel.app/api/sync?code=AB12CD'),
         ),
         isNull,
       );
@@ -68,18 +68,18 @@ void main() {
 
     test('rejects missing, short, or non-alphanumeric codes', () {
       expect(
-        extractInviteCode(Uri.parse('https://platedapp.vercel.app/join')),
+        extractInviteCode(Uri.parse('https://castironapp.vercel.app/join')),
         isNull,
       );
       expect(
         extractInviteCode(
-          Uri.parse('https://platedapp.vercel.app/join?code=AB1'),
+          Uri.parse('https://castironapp.vercel.app/join?code=AB1'),
         ),
         isNull,
       );
       expect(
         extractInviteCode(
-          Uri.parse('https://platedapp.vercel.app/join?code=<script>'),
+          Uri.parse('https://castironapp.vercel.app/join?code=<script>'),
         ),
         isNull,
       );

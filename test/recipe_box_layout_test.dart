@@ -2,9 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/data/app_database.dart';
-import 'package:plated/data/database_provider.dart';
-import 'package:plated/features/recipe_box/recipe_box_screen.dart';
+import 'package:castiron/data/app_database.dart';
+import 'package:castiron/data/database_provider.dart';
+import 'package:castiron/features/recipe_box/recipe_box_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _app(List<Recipe> recipes, List<Cookbook> cookbooks, double scale) {

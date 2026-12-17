@@ -14,8 +14,8 @@ class PlatedWordmark extends StatelessWidget {
   /// aspect ratio of the artwork.
   final double height;
 
-  static const String lightAsset = 'assets/branding/plated-wordmark.png';
-  static const String darkAsset = 'assets/branding/plated-wordmark-dark.png';
+  static const String lightAsset = 'assets/branding/castiron-wordmark.png';
+  static const String darkAsset = 'assets/branding/castiron-wordmark-dark.png';
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +24,7 @@ class PlatedWordmark extends StatelessWidget {
       isDark ? darkAsset : lightAsset,
       height: height,
       fit: BoxFit.contain,
-      semanticLabel: 'Plated',
+      semanticLabel: 'Castiron',
     );
   }
 }

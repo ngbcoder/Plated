@@ -25,7 +25,7 @@ if (hasReleaseSigning) {
 }
 
 android {
-    namespace = "com.hoid.plated"
+    namespace = "com.hoid.castiron"
     // receive_sharing_intent 1.9 declares compileSdk 37 (AAR metadata check
     // fails below that); keep Flutter's default when a future Flutter raises it.
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
@@ -38,7 +38,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.hoid.plated"
+        applicationId = "com.hoid.castiron"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

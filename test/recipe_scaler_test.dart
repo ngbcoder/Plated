@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/recipe_scaler.dart';
+import 'package:castiron/features/recipe_box/recipe_scaler.dart';
 
 void main() {
   group('ParsedIngredient.formatFraction', () {

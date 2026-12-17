@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:plated/features/sync/household_service.dart';
+import 'package:castiron/features/sync/household_service.dart';
 
 void main() {
-  const baseUrl = 'https://platedapp.vercel.app';
+  const baseUrl = 'https://castironapp.vercel.app';
 
   test('createInvite posts householdId with bearer token', () async {
     final client = MockClient((request) async {
@@ -18,7 +18,7 @@ void main() {
         json.encode({
           'code': 'ABC123',
           'householdId': 'hh-1',
-          'joinUrl': 'https://platedapp.vercel.app/join?code=ABC123',
+          'joinUrl': 'https://castironapp.vercel.app/join?code=ABC123',
         }),
         200,
       );

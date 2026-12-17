@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:plated/features/sync/auth_service.dart';
+import 'package:castiron/features/sync/auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 String makeJwt(int expiresAtSeconds) {

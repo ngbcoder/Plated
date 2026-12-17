@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/timer_extraction.dart';
+import 'package:castiron/features/recipe_box/timer_extraction.dart';
 
 void main() {
   group('TimerTextParser.extract', () {

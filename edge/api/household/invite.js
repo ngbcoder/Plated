@@ -63,7 +63,7 @@ module.exports = async function handler(req, res) {
       code,
       householdId,
       expiresAt,
-      joinUrl: `https://platedapp.vercel.app/join?code=${code}`,
+      joinUrl: `https://castironapp.vercel.app/join?code=${code}`,
     });
   } catch (err) {
     console.error('Invite error:', err);

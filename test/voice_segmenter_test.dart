@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/voice_segmenter.dart';
+import 'package:castiron/features/recipe_box/voice_segmenter.dart';
 
 /// Builds PCM16LE audio from (durationMs, amplitude) runs.
 Uint8List _pcm(List<(int, double)> runs) {

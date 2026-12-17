@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/importer/recipe_schema.dart';
+import 'package:castiron/features/importer/recipe_schema.dart';
 
 Map<String, dynamic> validPayload() => {
   'name': 'Tomato Pasta',

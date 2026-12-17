@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/recipe_box/voice_commands.dart';
-import 'package:plated/features/recipe_box/whisper_pack_service.dart';
+import 'package:castiron/features/recipe_box/voice_commands.dart';
+import 'package:castiron/features/recipe_box/whisper_pack_service.dart';
 
 void main() {
   group('parseVoiceCommand', () {

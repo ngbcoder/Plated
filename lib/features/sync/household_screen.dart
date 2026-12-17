@@ -1091,10 +1091,10 @@ class _HouseholdScreenState extends ConsumerState<HouseholdScreen> {
                             Icons.info_outline,
                             color: scheme.primary,
                           ),
-                          title: const Text('Plated'),
+                          title: const Text('Castiron'),
                           subtitle: const Text(
                             'Offline-first family recipe box\n'
-                            'Sync backend: platedapp.vercel.app',
+                            'Sync backend: castironapp.vercel.app',
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/importer/web_clipper.dart';
+import 'package:castiron/features/importer/web_clipper.dart';
 
 void main() {
   group('WebClipper ISO 8601 duration parser', () {

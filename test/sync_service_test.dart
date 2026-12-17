@@ -4,9 +4,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:plated/data/app_database.dart';
-import 'package:plated/data/sync_service.dart';
-import 'package:plated/data/tables.dart';
+import 'package:castiron/data/app_database.dart';
+import 'package:castiron/data/sync_service.dart';
+import 'package:castiron/data/tables.dart';
 
 void main() {
   late AppDatabase db;
@@ -75,7 +75,7 @@ void main() {
       });
 
       syncService = SyncService(db: db, httpClient: mockClient);
-      syncService.apiUrl = 'https://platedapp.vercel.app/api/sync';
+      syncService.apiUrl = 'https://castironapp.vercel.app/api/sync';
 
       // 3. Perform sync
       await syncService.performSync(

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plated/features/planning/grocery_list_builder.dart';
-import 'package:plated/features/planning/ingredient_parser.dart';
+import 'package:castiron/features/planning/grocery_list_builder.dart';
+import 'package:castiron/features/planning/ingredient_parser.dart';
 
 void main() {
   group('GroceryListBuilder.build', () {
