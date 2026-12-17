@@ -85,10 +85,10 @@ keytool -genkey -v -keystore castiron-release.jks -storetype JKS \
 
    | Secret | Value |
    |---|---|
-   | `CASTIRON_KEYSTORE_BASE64` | Contents of `castiron-release.jks.b64` |
-   | `CASTIRON_KEYSTORE_PASSWORD` | Keystore password |
-   | `CASTIRON_KEY_ALIAS` | Key alias (e.g. `castiron`) |
-   | `CASTIRON_KEY_PASSWORD` | Key password |
+   | `PLATED_KEYSTORE_BASE64` | Contents of `castiron-release.jks.b64` |
+   | `PLATED_KEYSTORE_PASSWORD` | Keystore password |
+   | `PLATED_KEY_ALIAS` | Key alias (e.g. `castiron`) |
+   | `PLATED_KEY_PASSWORD` | Key password |
 
    Keystore files are git-ignored (`*.jks`, `*.keystore`); never commit one.
 
