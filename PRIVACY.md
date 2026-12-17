@@ -3,7 +3,7 @@
 **Effective date:** December 17, 2026
 **Last updated:** December 17, 2026
 
-Plated ("Plated", "the app", "we", "us") is an offline-first Android kitchen app for recipes, meal planning, pantry tracking, and shared grocery lists. It is free, open-source software maintained by ngbcoder and contributors ([github.com/ngbcoder/Plated](https://github.com/ngbcoder/Plated)).
+Plated ("Plated", "the app", "we", "us") is an offline-first Android kitchen app for recipes, meal planning, pantry tracking, and shared grocery lists. It is free, open-source software maintained by Nolan Bragan (@ngbcoder) and contributors ([github.com/ngbcoder/Plated](https://github.com/ngbcoder/Plated)).
 
 This policy explains what information Plated handles, where it goes, and the choices you have. The short version:
 
