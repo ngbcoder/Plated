@@ -1,10 +1,11 @@
+// ignore_for_file: deprecated_member_use
+import 'package:flutter/material.dart';
+
 /// The Castiron wordmark, rasterised from the supplied logo at 3x.
 ///
 /// A cream-on-transparent variant is used on dark themes so the mark
 /// stays legible: charcoal letters become cream and the dot becomes
 /// saffron.
-import 'package:flutter/material.dart';
-
 class CastironWordmark extends StatelessWidget {
   const CastironWordmark({super.key, this.height = 26});
 
